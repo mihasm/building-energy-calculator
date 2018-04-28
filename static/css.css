@@ -1,0 +1,15 @@
+.value_input_box {
+	width:3em;
+}
+
+form {
+	display:inline;
+}
+
+.title {
+	font-weight: bold;
+}
+
+select {
+	width:18em;
+}

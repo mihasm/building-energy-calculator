@@ -1,0 +1,159 @@
+<html>
+  <head>
+    <title>Izracun toplotnih izgub v0.1</title>
+    <link rel="stylesheet" type="text/css" href="/static/css.css">
+  </head>
+  <body>
+    {% for ime_stavbe,stavba in projekti.items() %}
+
+      <div style="padding:15px;border: 2px;border-color: black;border-width: 2px;border-style: double;">
+        Stavba: {{ime_stavbe}}
+        <form action="/odstrani_stavbo" method="post">
+          <button name="odstrani_stavbo_button" value="{{ime_stavbe}}" type="submit">Odstrani stavbo</button>
+        </form>
+        <br>
+        <form method="post" action="/spremeni_podatke_stavbe">
+          <table>
+            <tr>
+              <td>Toplotni faktor stavbe:</td><td> <input class="value_input_box" type="text" name="toplotni_faktor" value="{{stavba.toplotni_faktor}}" /></td>
+            </tr>
+            <tr>
+              <td>Notranja temperatura stavbe:</td><td> <input class="value_input_box" type="text" name="notranja_temperatura" value="{{stavba.notranja_temperatura}}" /> [°C]</td>
+            </tr>
+            <tr>
+              <td>Zunanja temperatura stavbe:</td><td> <input class="value_input_box" type="text" name="zunanja_temperatura" value="{{stavba.zunanja_temperatura}}" /> [°C]</td>
+            </tr>
+            <tr>
+              <td><button name="ime_stavbe" value="{{ime_stavbe}}" type="submit">Spremeni podatke stavbe</button></td>
+            </tr>
+          </table>
+        </form>
+        
+        {% for ime_prostora,prostor in stavba.prostori.items() %}
+          <div style="padding:15px;border: 2px;border-color: black;border-width: 2px;border-style: double; background:gainsboro;">
+            {{ime_prostora}}
+            <form action="/odstrani_prostor/{{ime_stavbe}}/{{ime_prostora}}" method="post">
+              <button name="odstrani_prostor_button" value="add" type="submit">Odstrani prostor</button>
+            </form>
+            <form action="/spremeni_podatke_prostora/{{ime_stavbe}}/{{ime_prostora}}" method="post">
+              <table>
+                <tr>
+                  <td>minimalna izmenjava zraka:</td>
+                  <td>
+                    <input class="value_input_box" type="text" name="minimalna_izmenjava_zraka" value="{{prostor.minimalna_izmenjava_zraka}}">
+                  </td>
+                </tr>
+                <tr>
+                  <td>volumen:</td>
+                  <td><input class="value_input_box" type="text" name="volumen" value="{{prostor.volumen}}"></td>
+                </tr>
+                <tr>
+                  <td>prostor z višjo temperaturo:</td>
+                  {% if prostor.prostor_z_visjo_temperaturo %}
+                  <td><input type="checkbox" name="prostor_z_visjo_temperaturo" checked></td>
+                  {% else %}
+                  <td><input type="checkbox" name="prostor_z_visjo_temperaturo"></td>
+                  {% endif %}
+
+                </tr>
+                <tr>
+                  <td>povrsina tal:</td>
+                  <td><input class="value_input_box" type="text" name="povrsina_tal" value="{{prostor.povrsina_tal}}"></td>
+                </tr>
+              </table>
+              <button name="spremeni_podatke_prostora" value="add" type="submit">Spremeni podatke prostora</button>
+            </form>
+
+            {% for ime_gradbenega_elementa,gradbeni_element in prostor.gradbeni_elementi.elementi.items() %}
+              
+              <div style="padding:15px;border: 2px;border-color: black;border-width: 2px;border-style: double; background:grey;color:white">
+                {{ime_gradbenega_elementa}}
+                <form action="/odstrani_gradbeni_element/{{ime_stavbe}}/{{ime_prostora}}/{{ime_gradbenega_elementa}}" method="post">
+                  <button name="odstrani_gradbeni_element" value="add" type="submit">Odstrani gradbeni element</button>
+                </form>
+                <table style="color:white;">
+                  <tr>
+                    <td style="color:black;">Površina gradbenega elementa:</td><td>{{gradbeni_element.povrsina}} [m^2]</td>
+                  </tr>
+                  <tr>
+                    <td style="color:black;">Vrsta gradbenega elementa:</td><td>{{gradbeni_element.tip}}</td>
+                  </tr>
+                  
+                  <tr>
+                    <td style="color:black;">Faktor toplotnih izgub gradbenega elementa:</td><td>{{gradbeni_element.faktor_toplotnih_izgub}}</td>
+                  </tr>
+                  
+                  <tr>
+                    <td style="color:black;"> Prehodnost elementa:</td><td>{{gradbeni_element.prehodnost}} [W/(m^2K)]</td>
+                  </tr>
+                  
+                  <tr>
+                    <td style="color:black;">Element:</td><td>{{gradbeni_element.element}}</td>
+                  </tr>
+                </table>
+              </div>
+            {% endfor %}
+
+            <div style="padding:15px;border: 2px;border-color: black;border-width: 2px;border-style: double; background:grey;color:white">
+
+              <form action="/dodaj_gradbeni_element/{{ime_stavbe}}/{{ime_prostora}}" method="post">
+                Ime gradbenega elementa: <input class="text_input_box" type="text" name="ime_gradbenega_elementa"/>
+                <br>
+                Vrsta gradbenega elementa / Faktor toplotnih izgub:
+                
+                <select name="faktor_toplotnih_izgub">
+                  {% for k,v in faktorji_toplotnih_izgub_seznam.items() %}
+                    <option value="{{(k,v)}}">{{k}}</option>
+                  {% endfor %}
+                </select>
+                <br>
+                Površina gradbenega elementa: <input class="value_input_box" type="text" name="povrsina"/> [m^2]
+                <br>
+                Element:
+                
+                <select name="element">
+                  {% for k,v in elementi.items() %}
+                    <option value="{{(v.ime,v.prehodnost)}}">{{k}}</option>
+                  {% endfor %}
+                </select>
+                <br>
+                <button name="dodaj_gradbeni_element" value="add" type="submit">Dodaj gradbeni element</button>
+              </form>
+            </div>
+          </div>
+        {% endfor %}
+        <div style="padding:15px;border: 2px;border-color: black;border-width: 2px;border-style: double; background:gainsboro;">
+          <p class="title">Dodaj prostor</p>
+          <form action="/dodaj_prostor/{{ime_stavbe}}" method="post">
+            Ime prostora: <input class="text_input_box" type="text" name="ime_prostora" placeholder="ime prostora" />
+            <br>
+            Minimalna izmenjava zraka: <input class="value_input_box" type="text" name="minimalna_izmenjava_zraka"> [n^-1]
+            <br>
+            Volumen: <input class="value_input_box" type="text" name="volumen"> [m^3]
+            <br>
+            Prostor z višjo temperaturo: <input type="checkbox" name="prostor_z_visjo_temperaturo">
+            <br>
+            Površina tal: <input class="value_input_box" type="text" name="povrsina_tal" > [m^2]
+            <br>
+            <button name="dodaj_prostor_button" value="add" type="submit">Dodaj prostor</button>
+          </form>
+        </div>
+        <p>SKUPNE IZGUBE: {{stavba.izgube()}} W</p>
+      </div>
+    {% endfor %}
+    <div style="padding:15px;border: 2px;border-color: black;border-width: 2px;border-style: double;">
+      <form action="/dodaj_stavbo" method="post">
+        <p class="title">Dodaj stavbo</p>
+        Ime stavbe: <input class="text_input_box" type="text" name="ime_stavbe"/>
+        <br>
+        Toplotni faktor stavbe:<input class="value_input_box" type="text" name="toplotni_faktor" value="13"/>
+        <br>
+        Zunanja temperatura:<input class="value_input_box" type="text" name="zunanja_temperatura" value="-10"/> °C
+        <br>
+        Notranja temperatura:<input class="value_input_box" type="text" name="notranja_temperatura" value="20"/> °C
+        <br>
+        <button name="dodaj_stavbo_button" value="add" type="submit">Dodaj stavbo</button>
+      </form>
+    </div>
+  </body>
+</html>

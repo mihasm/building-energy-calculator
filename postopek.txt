@@ -1,0 +1,18 @@
+vsak prostor mora imeti naslednje podatke
+
+-zunanja temp
+-notranja temp
+
+Transmisijske toplotne izgube
+
+zunanja stena
+notranje stene
+tla (v zemljo)
+strop in tla med etažami
+strop (podstrešje/streha)
+okna
+zunanja vrata
+garažna vrata
+notranja vrata
+
+za vsako transmisijsko toplotno izgubo določimo fk?, površino, Uk, izračunamo fk*površina*Uk

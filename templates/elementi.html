@@ -1,0 +1,58 @@
+<html>
+  <head>
+    <title>Elementi</title>
+  </head>
+  <body>
+  	{% for ime_elementa,element in elementi.items() %}
+	  	<div style="font-weight: bold; display: inline">{{ime_elementa}}</div>
+      <form style="display:inline;" action="/odstrani_element/{{ime_elementa}}" method="post">
+        <button name="odstrani_element_button" value="add" type="submit">Odstrani element</button>
+      </form>
+	  	<br>
+	  	prehodnost: {{element.prehodnost}} W/(m^2K)
+	  	<br>
+	  	Sloji:
+	  	{% if element.sloji != None%}
+		  	{% for ime_sloja,debelina_sloja,prevodnost_sloja in element.sloji%}
+        <div style="padding:15px;border: 2px;border-color: black;border-width: 2px;border-style: double;">
+		  	  <li>{{ime_sloja}}, debelina:{{debelina_sloja}}[m], prevodnost:{{prevodnost_sloja}}[W/mK]</li>
+          <form style="display:inline;" action="/odstrani_sloj/{{ime_elementa}}/{{ime_sloja}}" method="post">
+            <button name="odstrani_sloj" value="add" type="submit">Odstrani sloj</button>
+          </form>
+        </div>
+		  	{% endfor %}
+	  	{% endif %}
+      <div style="padding:15px;border: 2px;border-color: black;border-width: 2px;border-style: double;">
+        <form action="/dodaj_sloj/{{ime_elementa}}" method="post">
+          Debelina:<input name="debelina", type="text">[m]
+          Material elementa:
+          <select name="material">
+            {% for tip_materiala, dict_materiali in materiali.items() %}
+              {% for ime_materiala, prevodnost in dict_materiali.items() %}
+                <option value="{{tip_materiala}}|{{ime_materiala}}">{{tip_materiala}} - {{ime_materiala}}</option>
+              {% endfor %}
+            {% endfor %}
+          </select>
+          <br>
+          <button name="dodaj_sloj" value="add" type="submit">Dodaj sloj</button>
+        </form>
+      </div>
+
+	  	<br>
+	  	Vrsta:
+	  	{{element.vrsta}} ({{element.prestop}} [m^2K/W])
+	  	<hr>
+  	{% endfor %}
+  	<form action="/dodaj_element" method="post">
+      Ime gradbenega elementa: <input class="text_input_box" type="text" name="ime_elementa"/>
+      <br>
+      Vrsta prestopa toplote:
+      <select name="vrsta">
+          <option value="strop">Strop</option>
+          <option value="stena">Stena</option>
+          <option value="tla">Tla</option>
+      </select>
+      <button name="dodaj_element" value="add" type="submit">Dodaj element</button>
+    </form>
+  </body>
+</html>
