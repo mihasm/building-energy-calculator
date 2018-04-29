@@ -5,16 +5,11 @@ from flask import g
 
 app = Flask(__name__,static_url_path='')
 
-try:
-    p = load_object("save.pkl")
-except:
-    p = Projekti()
-
-#print(e.elementi["test"])
+#print(p.e.elementi["test"])
 
 @app.route("/elementi")
 def elementi():
-    return render_template('elementi.html',elementi=e.elementi, materiali=m.materiali)
+    return render_template('elementi.html',elementi=p.e.elementi, materiali=m.materiali)
 
 @app.route("/dodaj_sloj/<ime_elementa>",methods = ["POST"])
 def dodaj_sloj(ime_elementa):
@@ -24,34 +19,38 @@ def dodaj_sloj(ime_elementa):
     debelina = float(request.form["debelina"])
     prevodnost = m.materiali[tip_materiala][ime_materiala]
     try:
-        e.elementi[ime_elementa].dodaj_sloj(ime_materiala,debelina,prevodnost)
+        p.e.elementi[ime_elementa].dodaj_sloj(ime_materiala,debelina,prevodnost)
     except Exception as f:
         if "Ni mogoce dodajati slojev" in str(f):
             return "Ni mogoče dodajati slojev že obstoječim elementom"
-    print (e.elementi[ime_elementa].sloji)
-    print(e.elementi[ime_elementa].prehodnost)
+        else:
+            raise
+    else:
+        raise
+    print (p.e.elementi[ime_elementa].sloji)
+    print(p.e.elementi[ime_elementa].prehodnost)
     return redirect("/elementi")
 
 @app.route('/odstrani_sloj/<ime_elementa>/<ime_sloja>', methods = ["POST"])
 def odstrani_sloj(ime_elementa,ime_sloja):
-    e.elementi[ime_elementa].odstrani_sloj(ime_sloja)
+    p.e.elementi[ime_elementa].odstrani_sloj(ime_sloja)
     return redirect("/elementi")
 
 @app.route('/dodaj_element', methods = ['POST'])
 def dodaj_element():
     ime_elementa = request.form["ime_elementa"]
     vrsta = request.form["vrsta"]
-    e.dodaj_element(ime_elementa,vrsta)
+    p.e.dodaj_element(ime_elementa,vrsta)
     return redirect('/elementi')
 
 @app.route("/odstrani_element/<ime_elementa>",methods=["POST"])
 def odstrani_element(ime_elementa):
-    e.odstrani_element(ime_elementa)
+    p.e.odstrani_element(ime_elementa)
     return redirect("/elementi")
 
 @app.route("/")
 def stavbe():
-    return render_template('template.html', projekti=p.stavbe, faktorji_toplotnih_izgub_seznam=faktorji_toplotnih_izgub_seznam, elementi=e.elementi)
+    return render_template('template.html', projekti=p.stavbe, faktorji_toplotnih_izgub_seznam=faktorji_toplotnih_izgub_seznam, elementi=p.e.elementi)
 
 @app.route("/static/<path:path>")
 def return_static(path):

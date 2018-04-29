@@ -13,3 +13,13 @@ form {
 select {
 	width:18em;
 }
+
+.delete-button {
+	background:url(delete.jpeg);
+	background-size: 18px 18px;
+	background-repeat: no-repeat;
+    height: 30px;  
+    width: 18px;
+    border:none;
+    font-size: 0;
+}

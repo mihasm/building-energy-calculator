@@ -244,6 +244,11 @@ for vrsta, variante in faktorji_toplotnih_izgub.items():
     for varianta,vrednost in variante.items():
         faktorji_toplotnih_izgub_seznam[vrsta+" / "+varianta] = vrednost
 
+try:
+    p = load_object("save.pkl")
+except:
+    p = Projekti()
+    p.e = e
 
 """
 p = Projekti()

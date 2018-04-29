@@ -9,7 +9,7 @@
       <div style="padding:15px;border: 2px;border-color: black;border-width: 2px;border-style: double;">
         Stavba: {{ime_stavbe}}
         <form action="/odstrani_stavbo" method="post">
-          <button name="odstrani_stavbo_button" value="{{ime_stavbe}}" type="submit">Odstrani stavbo</button>
+          <button class="delete-button" name="odstrani_stavbo_button" value="{{ime_stavbe}}" type="submit">Odstrani stavbo</button>
         </form>
         <br>
         <form method="post" action="/spremeni_podatke_stavbe">
@@ -33,22 +33,22 @@
           <div style="padding:15px;border: 2px;border-color: black;border-width: 2px;border-style: double; background:gainsboro;">
             {{ime_prostora}}
             <form action="/odstrani_prostor/{{ime_stavbe}}/{{ime_prostora}}" method="post">
-              <button name="odstrani_prostor_button" value="add" type="submit">Odstrani prostor</button>
+              <button class="delete-button" name="odstrani_prostor_button" value="add" type="submit">Odstrani prostor</button>
             </form>
             <form action="/spremeni_podatke_prostora/{{ime_stavbe}}/{{ime_prostora}}" method="post">
               <table>
                 <tr>
-                  <td>minimalna izmenjava zraka:</td>
+                  <td>Minimalna izmenjava zraka:</td>
                   <td>
-                    <input class="value_input_box" type="text" name="minimalna_izmenjava_zraka" value="{{prostor.minimalna_izmenjava_zraka}}">
+                    <input class="value_input_box" type="text" name="minimalna_izmenjava_zraka" value="{{prostor.minimalna_izmenjava_zraka}}">[n^-1]
                   </td>
                 </tr>
                 <tr>
-                  <td>volumen:</td>
-                  <td><input class="value_input_box" type="text" name="volumen" value="{{prostor.volumen}}"></td>
+                  <td>Volumen:</td>
+                  <td><input class="value_input_box" type="text" name="volumen" value="{{prostor.volumen}}">[m^3]</td>
                 </tr>
                 <tr>
-                  <td>prostor z višjo temperaturo:</td>
+                  <td>Prostor z višjo temperaturo:</td>
                   {% if prostor.prostor_z_visjo_temperaturo %}
                   <td><input type="checkbox" name="prostor_z_visjo_temperaturo" checked></td>
                   {% else %}
@@ -57,19 +57,21 @@
 
                 </tr>
                 <tr>
-                  <td>povrsina tal:</td>
-                  <td><input class="value_input_box" type="text" name="povrsina_tal" value="{{prostor.povrsina_tal}}"></td>
+                  <td>Površina tal:</td>
+                  <td><input class="value_input_box" type="text" name="povrsina_tal" value="{{prostor.povrsina_tal}}">[m^2]</td>
                 </tr>
               </table>
               <button name="spremeni_podatke_prostora" value="add" type="submit">Spremeni podatke prostora</button>
             </form>
+            <br><br>
+            <button onclick="saveCache('gradbeni-element-hideable-{{ime_prostora}}')">Gradbeni Elementi</button>
 
             {% for ime_gradbenega_elementa,gradbeni_element in prostor.gradbeni_elementi.elementi.items() %}
               
-              <div style="padding:15px;border: 2px;border-color: black;border-width: 2px;border-style: double; background:grey;color:white">
+              <div class="gradbeni-element-hideable-{{ime_prostora}}" style="padding:15px;border: 2px;border-color: black;border-width: 2px;border-style: double; background:grey;color:white">
                 {{ime_gradbenega_elementa}}
                 <form action="/odstrani_gradbeni_element/{{ime_stavbe}}/{{ime_prostora}}/{{ime_gradbenega_elementa}}" method="post">
-                  <button name="odstrani_gradbeni_element" value="add" type="submit">Odstrani gradbeni element</button>
+                  <button class="delete-button" name="odstrani_gradbeni_element" value="add" type="submit">Odstrani gradbeni element</button>
                 </form>
                 <table style="color:white;">
                   <tr>
@@ -94,7 +96,7 @@
               </div>
             {% endfor %}
 
-            <div style="padding:15px;border: 2px;border-color: black;border-width: 2px;border-style: double; background:grey;color:white">
+            <div class="gradbeni-element-hideable-{{ime_prostora}}" style="padding:15px;border: 2px;border-color: black;border-width: 2px;border-style: double; background:grey;color:white">
 
               <form action="/dodaj_gradbeni_element/{{ime_stavbe}}/{{ime_prostora}}" method="post">
                 Ime gradbenega elementa: <input class="text_input_box" type="text" name="ime_gradbenega_elementa"/>
@@ -127,7 +129,12 @@
           <form action="/dodaj_prostor/{{ime_stavbe}}" method="post">
             Ime prostora: <input class="text_input_box" type="text" name="ime_prostora" placeholder="ime prostora" />
             <br>
-            Minimalna izmenjava zraka: <input class="value_input_box" type="text" name="minimalna_izmenjava_zraka"> [n^-1]
+            Minimalna izmenjava zraka:
+            <select name="minimalna_izmenjava_zraka">
+              <option value="0.5">Bivalni prostor</option>
+              <option value="1.5">Kuhinja/kopalnica</option>
+              <option value="1">Pisarna</option>
+            </select>
             <br>
             Volumen: <input class="value_input_box" type="text" name="volumen"> [m^3]
             <br>
@@ -155,5 +162,39 @@
         <button name="dodaj_stavbo_button" value="add" type="submit">Dodaj stavbo</button>
       </form>
     </div>
+    <script type="text/javascript">
+      loadCaches();
+      function loadCaches() {
+        lst = Object.keys(localStorage);
+        //console.log(lst);
+        for (i = 0; i<lst.length;i++) {
+          id = lst[i];
+          value = localStorage[id];
+          var lst_objects = document.getElementsByClassName(id);
+          for (j=0; j<lst_objects.length;j++) {
+            lst_objects[j].style.display = value;
+          }
+        }
+      }
+
+      function saveCache(id) {
+          var lst = document.getElementsByClassName(id);
+          var hiding = false
+          for (i=0;i<lst.length;i++) {
+            if (lst[i].style.display === "none") {
+                lst[i].style.display = "block";
+            } else {
+                lst[i].style.display = "none";
+                hiding=true;
+            }
+          }
+          if (hiding == true) {
+            localStorage[id] = "none"
+          } 
+          else {
+            localStorage[id] = "block"
+          }
+      }
+    </script>
   </body>
 </html>
