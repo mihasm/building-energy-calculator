@@ -3,6 +3,7 @@ from openpyxl import load_workbook
 
 wb = load_workbook(filename = 'materiali.xlsx')
 ws = wb['Sheet1']
+#print(ws.max_row)
 
 def save_object(obj,filename):
     with open(filename,"wb") as out:
@@ -16,13 +17,13 @@ class Materiali:
     def __init__(self):
         self.materiali = {}
         #populate types
-        for i in range(2,257):
+        for i in range(2,ws.max_row+1):
             mat_type = ws.cell(row=i,column=1).value
             if not mat_type in self.materiali:
                 self.materiali[mat_type] = {}
 
         #populate values
-        for i in range(2,257):
+        for i in range(2,ws.max_row+1):
             mat_type = ws.cell(row=i,column=1).value
             name = ws.cell(row=i,column=2).value
             conductivity = ws.cell(row=i,column=3).value
@@ -121,13 +122,13 @@ class Prostor:
     def temperaturna_razlika(self):
         return abs(self.stavba.notranja_temperatura-self.stavba.zunanja_temperatura)
 
-    def skupne_transmisijske_izgube(self):
+    def transmisijske_izgube(self):
         sum_transmisijske = 0
         for n,g in self.gradbeni_elementi.elementi.items():
             sum_transmisijske+=g.transmisijske_izgube
         return sum_transmisijske*self.temperaturna_razlika()
 
-    def skupne_ventilacijske_izgube(self):
+    def ventilacijske_izgube(self):
         sum_ventilacijske = 0
         return 0.34*self.minimalna_izmenjava_zraka*self.volumen*self.temperaturna_razlika()
 
@@ -136,7 +137,7 @@ class Prostor:
             self.korekcijski_faktor = 1.6
         else:
             self.korekcijski_faktor = 1.0
-        return (self.skupne_transmisijske_izgube()+self.skupne_ventilacijske_izgube())*self.korekcijski_faktor
+        return (self.transmisijske_izgube()+self.ventilacijske_izgube())*self.korekcijski_faktor
 
     def grelna_kapaciteta(self):
         return self.povrsina_tal*self.stavba.toplotni_faktor
@@ -163,13 +164,13 @@ class Stavba:
     def transmisijske_izgube(self):
         sum_transmisijske = 0
         for ime_prostora,prostor in self.prostori.items():
-            sum_transmisijske += prostor.skupne_transmisijske_izgube()
+            sum_transmisijske += prostor.transmisijske_izgube()
         return sum_transmisijske
 
     def ventilacijske_izgube(self):
         sum_ventilacijske = 0
         for ime_prostora,prostor in self.prostori.items():
-            sum_ventilacijske += prostor.skupne_ventilacijske_izgube()
+            sum_ventilacijske += prostor.ventilacijske_izgube()
         return sum_ventilacijske
 
     def izgube(self):
@@ -177,6 +178,14 @@ class Stavba:
         for ime_prostora,prostor in self.prostori.items():
             sum_izgube += prostor.izgube()
         return sum_izgube
+
+    def kvadratura(self):
+        print("ok")
+        sum_kvadratura = 0
+        for ime_prostora,prostor in self.prostori.items():
+            print("prostor:",ime_prostora)
+            sum_kvadratura += prostor.povrsina_tal
+        return sum_kvadratura
 
 class Projekti:
     def __init__(self):
@@ -190,6 +199,7 @@ class Projekti:
         del self.stavbe[ime]
 
 e = Elementi()
+"""
 e.dodaj_element("zunanji zid","predpripravljena",0.472)
 e.dodaj_element("notranji zid","predpripravljena",1.54)
 e.dodaj_element("tla na zemljo","predpripravljena",0.672)
@@ -203,7 +213,8 @@ e.dodaj_element("strop proti neogrevano kletjo","predpripravljena",0.63)
 e.dodaj_element("stena proti terenu","predpripravljena",1.05)
 e.dodaj_element("zunanja stena kletne etaze","predpripravljena",1.68)
 e.dodaj_element("lesena stena",vrsta="stena")
-e.elementi["lesena stena"].dodaj_sloj("les",2.0,1.0)
+"""
+#e.elementi["lesena stena"].dodaj_sloj("les",2.0,1.0)
 #print(e.elementi)
 
 
@@ -244,11 +255,6 @@ for vrsta, variante in faktorji_toplotnih_izgub.items():
     for varianta,vrednost in variante.items():
         faktorji_toplotnih_izgub_seznam[vrsta+" / "+varianta] = vrednost
 
-try:
-    p = load_object("save.pkl")
-except:
-    p = Projekti()
-    p.e = e
 
 """
 p = Projekti()

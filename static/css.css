@@ -1,5 +1,5 @@
 .value_input_box {
-	width:3em;
+	width:6em;
 }
 
 form {
@@ -8,10 +8,6 @@ form {
 
 .title {
 	font-weight: bold;
-}
-
-select {
-	width:18em;
 }
 
 .delete-button {

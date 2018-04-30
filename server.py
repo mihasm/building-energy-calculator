@@ -1,11 +1,21 @@
 from flask import Flask, render_template
 from flask import request, redirect, send_from_directory
-from objects import *
+from objects import e,m, load_object,save_object, faktorji_toplotnih_izgub_seznam
 from flask import g
+from shutil import copyfile
+import datetime
+import os
+
+if not os.path.exists("backup"):
+    os.makedirs("backup")
 
 app = Flask(__name__,static_url_path='')
 
-#print(p.e.elementi["test"])
+try:
+    p = load_object("save.pkl")
+except:
+    p = Projekti()
+    p.e = e
 
 @app.route("/elementi")
 def elementi():
@@ -25,8 +35,6 @@ def dodaj_sloj(ime_elementa):
             return "Ni mogoče dodajati slojev že obstoječim elementom"
         else:
             raise
-    else:
-        raise
     print (p.e.elementi[ime_elementa].sloji)
     print(p.e.elementi[ime_elementa].prehodnost)
     return redirect("/elementi")
@@ -89,12 +97,12 @@ def dodaj_prostor(ime_stavbe):
     print("dodaj prostor", ime_stavbe)
     ime_prostora = request.form["ime_prostora"]
     minimalna_izmenjava_zraka = float(request.form["minimalna_izmenjava_zraka"])
-    volumen = float(request.form["volumen"])
+    volumen = float(eval(request.form["volumen"]))
     if "prostor_z_visjo_temperaturo" in request.form:
         prostor_z_visjo_temperaturo = True
     else:
         prostor_z_visjo_temperaturo = False
-    povrsina_tal = float(request.form["povrsina_tal"])
+    povrsina_tal = float(eval(request.form["povrsina_tal"]))
     print(ime_prostora,minimalna_izmenjava_zraka,volumen,prostor_z_visjo_temperaturo,povrsina_tal)
     p.stavbe[ime_stavbe].dodaj_prostor(
         ime_prostora,minimalna_izmenjava_zraka,volumen,prostor_z_visjo_temperaturo,povrsina_tal)
@@ -130,7 +138,7 @@ def dodaj_gradbeni_element(ime_stavbe,ime_prostora):
     ime_gradbenega_elementa = request.form["ime_gradbenega_elementa"]
     tip = eval(request.form["faktor_toplotnih_izgub"])[0]
     faktor_toplotnih_izgub = float(eval(request.form["faktor_toplotnih_izgub"])[1])
-    povrsina = float(request.form["povrsina"])
+    povrsina = float(eval(request.form["povrsina"]))
     element = eval(request.form["element"])[0]
     element_prehodnost = float(eval(request.form["element"])[1])
     p.stavbe[ime_stavbe].prostori[ime_prostora].gradbeni_elementi.dodaj_gradbeni_element(
@@ -150,9 +158,11 @@ def odstrani_gradbeni_element(ime_stavbe,ime_prostora,ime_gradbenega_elementa):
 
 @app.teardown_request
 def show_teardown(exception):
+    time_str = str(datetime.datetime.now().replace(microsecond=0).isoformat()).replace(":","-")
+    copyfile("save.pkl","backup/save_backup_%s.pkl" % time_str)
     save_object(p,"save.pkl")
 
 if __name__ == "__main__":
     app.jinja_env.auto_reload = True
     app.config['TEMPLATES_AUTO_RELOAD'] = True
-    app.run(port=80, host='0.0.0.0')
+    app.run(port=80, host='0.0.0.0', debug=True)
