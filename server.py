@@ -22,6 +22,7 @@ app = Flask(__name__,static_url_path='')
 
 try:
     p = load_object("save.pkl")
+    print("loaded")
 except:
     p = Projekti()
     p.e = e
@@ -168,7 +169,10 @@ def odstrani_gradbeni_element(ime_stavbe,ime_prostora,ime_gradbenega_elementa):
 @app.teardown_request
 def show_teardown(exception):
     time_str = str(datetime.datetime.now().replace(microsecond=0).isoformat()).replace(":","-")
-    copyfile("save.pkl","backup/save_backup_%s.pkl" % time_str)
+    try:
+    	copyfile("save.pkl","backup/save_backup_%s.pkl" % time_str)
+    except FileNotFoundError:
+    	pass
     save_object(p,"save.pkl")
 
 @app.route("/chart")
