@@ -23,7 +23,7 @@
         </div>
         <div style="padding:15px;border: 1px solid black;">
           <form action="/dodaj_sloj/{{ime_elementa}}" method="post">
-            Debelina:<input name="debelina" type="text" onkeypress="this.style.width = ((this.value.length + 1) * 8) + 'px';">[m]
+            Debelina:<input name="debelina" type="text" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';">[m]
             Material elementa:
             <select name="material">
               {% for tip_materiala, dict_materiali in materiali.items() %}
@@ -44,7 +44,7 @@
       </div>
   	{% endfor %}
   	<form action="/dodaj_element" method="post">
-      Ime gradbenega elementa: <input class="text_input_box" type="text" name="ime_elementa" onkeypress="this.style.width = ((this.value.length + 1) * 8) + 'px';"/>
+      Ime gradbenega elementa: <input class="text_input_box" type="text" name="ime_elementa" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';"/>
       <br>
       Vrsta prestopa toplote:
       <select name="vrsta">
