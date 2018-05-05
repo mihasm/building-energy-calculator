@@ -85,6 +85,8 @@ class Elementi:
         self.elementi = {}
 
     def dodaj_element(self,ime,vrsta,prehodnost=None):
+        if ime == "":
+            raise Exception("Name cannot be empty")
         self.elementi[ime] = Element(ime,vrsta,prehodnost)
 
     def odstrani_element(self,ime):
@@ -105,13 +107,16 @@ class GradbeniElementi:
     def __init__(self):
         self.elementi = {}
     def dodaj_gradbeni_element(self,ime,fk,tip,Ak,material_prehodnost,material):
+        if ime == "":
+            raise Exception("Name cannot be empty")
         self.elementi[ime] = GradbeniElement(ime,fk,tip,Ak,material_prehodnost,material)
 
     def odstrani_gradbeni_element(self,ime):
         del self.elementi[ime]
 
 class Prostor:
-    def __init__(self,stavba,ime,minimalna_izmenjava_zraka, volumen, prostor_z_visjo_temperaturo,povrsina_tal):
+    def __init__(self,stavba,ime,minimalna_izmenjava_zraka, volumen, prostor_z_visjo_temperaturo,povrsina_tal,notranja_temperatura):
+        self.notranja_temperatura = notranja_temperatura
         self.ime = ime
         self.stavba = stavba
         self.gradbeni_elementi = GradbeniElementi()
@@ -119,8 +124,9 @@ class Prostor:
         self.minimalna_izmenjava_zraka = minimalna_izmenjava_zraka #n^-1
         self.povrsina_tal = povrsina_tal #m^2
         self.prostor_z_visjo_temperaturo = prostor_z_visjo_temperaturo
+
     def temperaturna_razlika(self):
-        return abs(self.stavba.notranja_temperatura-self.stavba.zunanja_temperatura)
+        return self.notranja_temperatura-self.stavba.zunanja_temperatura
 
     def transmisijske_izgube(self):
         sum_transmisijske = 0
@@ -146,15 +152,16 @@ class Prostor:
         return self.ventilacijske_in_transmisijske_izgube() + self.grelna_kapaciteta()
 
 class Stavba:
-    def __init__(self,ime,toplotni_faktor, zunanja_temperatura, notranja_temperatura):
+    def __init__(self,ime,toplotni_faktor, zunanja_temperatura):
         self.ime = ime
         self.toplotni_faktor = toplotni_faktor
         self.zunanja_temperatura = zunanja_temperatura
-        self.notranja_temperatura = notranja_temperatura
         self.prostori = {}
 
-    def dodaj_prostor(self,ime, minimalna_izmenjava_zraka, volumen,prostor_z_visjo_temperaturo,povrsina_tal):
-        p = Prostor(self,ime, minimalna_izmenjava_zraka, volumen,prostor_z_visjo_temperaturo,povrsina_tal)
+    def dodaj_prostor(self,ime, minimalna_izmenjava_zraka, volumen,prostor_z_visjo_temperaturo,povrsina_tal,notranja_temperatura):
+        if ime == "":
+            raise Exception("Name cannot be empty")
+        p = Prostor(self,ime, minimalna_izmenjava_zraka, volumen,prostor_z_visjo_temperaturo,povrsina_tal,notranja_temperatura)
         self.prostori[ime] = p
         return p
 
@@ -179,7 +186,13 @@ class Stavba:
             sum_izgube += prostor.izgube()
         return sum_izgube
 
-    def kvadratura(self):
+    def ventilacijske_in_transmisijske_izgube(self):
+        sum_izgube = 0
+        for ime_prostora,prostor in self.prostori.items():
+            sum_izgube += prostor.ventilacijske_in_transmisijske_izgube()
+        return sum_izgube
+
+    def povrsina(self):
         print("ok")
         sum_kvadratura = 0
         for ime_prostora,prostor in self.prostori.items():
@@ -191,8 +204,10 @@ class Projekti:
     def __init__(self):
         self.stavbe = {}
 
-    def dodaj_stavbo(self,ime,toplotni_faktor, zunanja_temperatura, notranja_temperatura):
-        s = Stavba(ime,toplotni_faktor, zunanja_temperatura, notranja_temperatura)
+    def dodaj_stavbo(self,ime,toplotni_faktor, zunanja_temperatura):
+        if ime == "":
+            raise Exception("Name cannot be empty")
+        s = Stavba(ime,toplotni_faktor, zunanja_temperatura)
         self.stavbe[ime] = s
         return s
     def odstrani_stavbo(self,ime):

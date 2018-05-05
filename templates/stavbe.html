@@ -1,0 +1,231 @@
+{% extends "template.html" %}
+{% block content %}
+	<!-- Stavba -->
+	{% for ime_stavbe,stavba in projekti.items() %}
+		<div style="padding:15px;border: 2px;border-color: black;border-width: 2px;border-style: double;">
+			Stavba: {{ime_stavbe}}
+			<form action="/odstrani_stavbo" method="post">
+				<button class="delete-button" name="odstrani_stavbo_button" value="{{ime_stavbe}}" type="submit"></button>
+			</form>
+			<br>
+			<form method="post" action="/spremeni_podatke_stavbe">
+				<table>
+					<tr>
+						<td>Toplotni faktor stavbe:</td><td> <input class="value_input_box" type="text" name="toplotni_faktor" value="{{"%.5G"|format(stavba.toplotni_faktor)}}" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';"/></td>
+					</tr>
+					<tr>
+						<td>Zunanja temperatura:</td><td> <input class="value_input_box" type="text" name="zunanja_temperatura" value="{{"%.5G"|format(stavba.zunanja_temperatura)}}" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';"/> [°C]</td>
+					</tr>
+					<tr>
+						<td><button name="ime_stavbe" value="{{ime_stavbe}}" type="submit">Spremeni podatke stavbe</button></td>
+					</tr>
+				</table>
+			</form>
+			
+			<!-- Prostori -->
+			{% for ime_prostora,prostor in stavba.prostori.items() %}
+				<div class="prostor" style="padding:15px;border: 2px;border-color: black;border-width: 2px;border-style: double; background:gainsboro;">
+					<div class="prostor-title"> Prostor: <div style="display:inline; font-weight: bold;">{{ime_prostora}}<form action="/odstrani_prostor/{{ime_stavbe}}/{{ime_prostora}}" method="post">
+						<button class="delete-button" name="odstrani_prostor_button" value="add" type="submit"></button>
+					</form></div> </div>
+					
+					<form action="/spremeni_podatke_prostora/{{ime_stavbe}}/{{ime_prostora}}" method="post">
+						<table class="prostor-table">
+							<tr>
+								<td>Minimalna izmenjava zraka:</td>
+								<td>
+									<input class="value_input_box" type="text" name="minimalna_izmenjava_zraka" value="{{"%.5G"|format(prostor.minimalna_izmenjava_zraka)}}" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';">[n^-1]
+								</td>
+								
+							</tr>
+							<tr>
+								<td>Volumen:</td>
+								<td><input class="value_input_box" type="text" name="volumen" value="{{"%.5G"|format(prostor.volumen)}}" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';">[m^3]</td>
+							</tr>
+							<tr>
+								<td>Prostor z višjo temperaturo:</td>
+								{% if prostor.prostor_z_visjo_temperaturo %}
+									<td><input type="checkbox" name="prostor_z_visjo_temperaturo" checked></td>
+								{% else %}
+									<td><input type="checkbox" name="prostor_z_visjo_temperaturo"></td>
+								{% endif %}
+							</tr>
+							<tr>
+								<td>Površina tal:</td>
+								<td><input class="value_input_box" type="text" name="povrsina_tal" value="{{"%.5G"|format(prostor.povrsina_tal)}}" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';">[m^2]</td>
+								
+							</tr>
+							<tr>
+								<td>Notranja temperatura:</td>
+								<td><input class="value_input_box" type="text" name="notranja_temperatura" value="{{"%.5G"|format(prostor.notranja_temperatura)}}" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';">[°C]</td>
+								
+							</tr>
+						</table>
+						<button name="spremeni_podatke_prostora" value="add" type="submit">Spremeni podatke prostora</button>
+						<table class="prostor-table">
+							<tr>
+								<td>Transmisijske izgube:</td>
+								<td>{{"%.5G"|format(prostor.transmisijske_izgube())}} [W]</td>
+							</tr>
+							<tr>
+								<td>Ventilacijske izgube:</td>
+								<td>{{"%.5G"|format(prostor.ventilacijske_izgube())}} [W]</td>
+							</tr>
+							<tr>
+								<td>Vent. + Transmisijske izgube:</td> <td>{{"%.5G"|format(prostor.ventilacijske_in_transmisijske_izgube())}} [W]</td>
+							</tr>
+							<tr>
+								<td>Grelna kapaciteta:</td> <td>{{"%.5G"|format(prostor.grelna_kapaciteta())}} [W]</td>
+							</tr>
+							<tr>
+								<td>SKupne izgube:</td> <td>{{"%.5G"|format(prostor.izgube())}} [W]</td>
+							</tr>
+						</table>
+					</form>
+					<br><br>
+					
+					<!-- Gradbeni elementi -->
+					<div class="gradbeni-elementi">
+						<button onclick="saveCache('gradbeni-element-hideable-{{ime_prostora}}')">Gradbeni Elementi</button>
+						{% for ime_gradbenega_elementa,gradbeni_element in prostor.gradbeni_elementi.elementi.items() %}
+							<div class="gradbeni-element" name="gradbeni-element-hideable-{{ime_prostora}}">
+								<div class="gradbeni-element-title">{{ime_gradbenega_elementa}}
+								<form action="/odstrani_gradbeni_element/{{ime_stavbe}}/{{ime_prostora}}/{{ime_gradbenega_elementa}}" method="post">
+									<button class="delete-button" name="odstrani_gradbeni_element" value="add" type="submit"></button>
+								</form></div>
+								<table>
+									<tr>
+										<td >Površina gradbenega elementa:</td><td>{{"%.5G"|format(gradbeni_element.povrsina)}} [m^2]</td>
+									</tr>
+									<tr>
+										<td >Vrsta gradbenega elementa:</td><td>{{gradbeni_element.tip}}</td>
+									</tr>
+									
+									<tr>
+										<td >Faktor toplotnih izgub gradbenega elementa:</td><td>{{"%.5G"|format(gradbeni_element.faktor_toplotnih_izgub)}}</td>
+									</tr>
+									
+									<tr>
+										<td >Prehodnost elementa:</td><td>{{"%.5G"|format(gradbeni_element.prehodnost)}} [W/(m^2K)]</td>
+									</tr>
+									
+									<tr>
+										<td >Element:</td><td>{{gradbeni_element.element}}</td>
+									</tr>
+									<tr>
+										<td >Transmisijske izgube:</td><td>{{"%.5G"|format(gradbeni_element.transmisijske_izgube)}} [W/K] </td>
+									</tr>
+								</table>
+							</div>
+						{% endfor %}
+						<!-- Dodajanje gradbenih elementov -->
+						<div class="gradbeni-element" name="gradbeni-element-hideable-{{ime_prostora}}">
+							<form action="/dodaj_gradbeni_element/{{ime_stavbe}}/{{ime_prostora}}" method="post">
+								Ime gradbenega elementa: <input class="text_input_box" type="text" name="ime_gradbenega_elementa" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';"/>
+								<br>
+								Vrsta gradbenega elementa / Faktor toplotnih izgub:
+								
+								<select name="faktor_toplotnih_izgub">
+									{% for k,v in faktorji_toplotnih_izgub_seznam.items() %}
+										<option value="{{(k,v)}}">{{k}}</option>
+									{% endfor %}
+								</select>
+								<br>
+								Površina gradbenega elementa: <input class="value_input_box" type="text" name="povrsina" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';"/> [m^2]
+								<br>
+								Element:
+								
+								<select name="element">
+									{% for ime_elementa,element in elementi.items() %}
+										<option value="{{(element.ime,element.prehodnost)}}">{{ime_elementa}}</option>
+									{% endfor %}
+								</select>
+								<br>
+								<button name="dodaj_gradbeni_element" value="add" type="submit">Dodaj gradbeni element</button>
+							</form>
+						</div>
+					</div>
+				</div>
+			{% endfor %}
+			<!-- Dodajanje prostorov -->
+			<div style="padding:15px;border: 2px;border-color: black;border-width: 2px;border-style: double; background:gainsboro;">
+				<p class="title">Dodaj prostor</p>
+				<form action="/dodaj_prostor/{{ime_stavbe}}" method="post">
+					Ime prostora: <input class="text_input_box" type="text" name="ime_prostora" placeholder="ime prostora" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';"/>
+					<br>
+					Minimalna izmenjava zraka:
+					<select name="minimalna_izmenjava_zraka">
+						<option value="0.5">Bivalni prostor</option>
+						<option value="1.5">Kuhinja/kopalnica</option>
+						<option value="1">Pisarna</option>
+					</select>
+					<br>
+					Volumen: <input class="value_input_box" type="text" name="volumen" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';"> [m^3]
+					<br>
+					Prostor z višjo temperaturo: <input type="checkbox" name="prostor_z_visjo_temperaturo">
+					<br>
+					Površina tal: <input class="value_input_box" type="text" name="povrsina_tal" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';"> [m^2]
+					<br>
+					Notranja temperatura:
+					<input class="value_input_box" type="text" name="notranja_temperatura" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';">[°C]
+					<br>
+					<button name="dodaj_prostor_button" value="add" type="submit">Dodaj prostor</button>
+				</form>
+			</div>
+			<p>SKUPNE IZGUBE: {{"%.5G"|format(stavba.izgube())}} W</p>
+			<p>Ventilacijske IZGUBE: {{"%.5G"|format(stavba.ventilacijske_izgube())}} W</p>
+			<p>Transmisijske IZGUBE: {{"%.5G"|format(stavba.transmisijske_izgube())}} W</p>
+			<p>Ventilacijske+Transmisijske IZGUBE: {{"%.5G"|format(stavba.ventilacijske_in_transmisijske_izgube())}} W</p>
+			<p>Površina: {{"%.5G"|format(stavba.povrsina())}} m^2</p>
+		</div>
+	{% endfor %}
+	<!-- Dodajanje stavb -->
+	<div style="padding:15px;border: 2px;border-color: black;border-width: 2px;border-style: double;">
+		<form action="/dodaj_stavbo" method="post">
+			<p class="title">Dodaj stavbo</p>
+			Ime stavbe: <input class="text_input_box" type="text" name="ime_stavbe" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';"/>
+			<br>
+			Toplotni faktor stavbe:<input class="value_input_box" type="text" name="toplotni_faktor" value="13" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';"/>
+			<br>
+			Zunanja temperatura:<input class="value_input_box" type="text" name="zunanja_temperatura" value="-10" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';"/> °C
+			<br>
+			<button name="dodaj_stavbo_button" value="add" type="submit">Dodaj stavbo</button>
+		</form>
+	</div>
+	<script type="text/javascript">
+	loadCaches();
+	function loadCaches() {
+	lst = Object.keys(localStorage);
+	//console.log(lst);
+	for (i = 0; i<lst.length;i++) {
+	id = lst[i];
+	value = localStorage[id];
+	var lst_objects = document.getElementsByName(id);
+	for (j=0; j<lst_objects.length;j++) {
+	lst_objects[j].style.display = value;
+	}
+	}
+	}
+	function saveCache(id) {
+	console.log("saving cache for ");
+	console.log(id);
+	console.log("cached value:"+localStorage[id]);
+	var lst = document.getElementsByName(id);
+	var hiding = false
+	for (i=0;i<lst.length;i++) {
+	if (lst[i].style.display === "none") {
+	lst[i].style.display = "block";
+	} else {
+	lst[i].style.display = "none";
+	hiding=true;
+	}
+	}
+	if (hiding == true) {
+	localStorage[id] = "none"
+	}
+	else {
+	localStorage[id] = "block"
+	}
+	}
+	</script>
+{% endblock %}

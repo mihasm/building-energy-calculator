@@ -1,3 +1,5 @@
+/* Custom CSS */
+
 .value_input_box {
 	width:6em;
 }
@@ -11,11 +13,109 @@ form {
 }
 
 .delete-button {
-	background:url(delete.jpeg);
-	background-size: 18px 18px;
-	background-repeat: no-repeat;
-    height: 30px;  
-    width: 18px;
-    border:none;
-    font-size: 0;
+	cursor: pointer;
+	color: white;
+	border: 1px solid #AEAEAE;
+	border-radius: 25px;
+	background: #605F61;
+	font-size: 25x;
+	font-weight: bold;
+	display: inline-block;
+	line-height: 0px;
+	padding: 8px 3px;
+}
+.delete-button:before{
+ content: "×";
+}
+
+html * {
+	max-height: 999999px; /* Disables font scaling on mobile*/
+}
+
+body {
+	font-family: "courier";
+}
+
+/* Menu */
+ul {
+    list-style-type: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: white;
+}
+
+li {
+    float: left;
+}
+
+li a {
+    display: block;
+    color: black;
+    text-align: center;
+    padding: 14px 16px;
+    text-decoration: none;
+}
+
+li a:hover {
+    background-color: #9C9C9C;
+}
+
+/* Button */
+
+button {
+	cursor: pointer;
+	font-family:courier;
+	background-color: #9C9C9C;
+    border: none;
+    text-align: center;
+    text-decoration: none;
+    display: inline-block;
+    font-size:16px;
+    transition-duration: 0.4s;
+}
+
+button:hover {
+    background-color: black; /* Green */
+    color:white;
+}
+
+button:focus {outline:0;}
+
+input {
+	background-color:transparent;
+}
+
+.gradbeni-elementi {
+	padding:15px;
+	border: 2px;
+	border-color: black;
+	border-width: 2px;
+	border-style: double;
+	background: #C3C3C3;
+}
+
+.prostor-table {
+	display:block;
+	float:left;
+}
+
+.prostor {
+	overflow:auto;
+}
+
+.gradbeni-elementi {
+	display:block;
+	float:left;
+	width:90%;
+}
+
+.gradbeni-element {
+	border: 1px solid black;
+	padding:5px;
+}
+
+.gradbeni-element-title {
+	font-weight:bold;
+	padding-left:5px;
 }

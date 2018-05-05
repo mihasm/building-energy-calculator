@@ -1,0 +1,22 @@
+{% extends "template.html" %}
+	{% block content %}
+		<img src="data:image/png;base64,{{image_temperatura}}">
+		<br>
+		Cena goriva (plin): {{"%.5G"|format(cena_goriva)}} [€/kWh]
+		<br>
+		Kumulativne izgube: {{"%.5G"|format(kumulativne_izgube)}} [kWh]
+		<br>
+		Stroški ogrevanja - letni: {{"%.5G"|format(stroski_ogrevanja)}} [€]
+		<br>
+		<table border="1" cellpadding="1" cellspacing="1" style="border-collapse: collapse;">
+			{% for row in tabela %}
+				<tr>
+					{% for d in row %}
+						<td>
+							{{d}}
+						</td>
+					{% endfor %}
+				</tr>
+			{% endfor %}
+		</table>
+{% endblock%}
