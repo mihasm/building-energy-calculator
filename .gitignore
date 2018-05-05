@@ -1,3 +1,6 @@
+backup/
+save.pkl
+
 #### Typical .gitignore Python below
 
 # Byte-compiled / optimized / DLL files
