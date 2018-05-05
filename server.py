@@ -1,6 +1,6 @@
 from flask import Flask, render_template
 from flask import request, redirect, send_from_directory
-from objects import e,m, load_object,save_object, faktorji_toplotnih_izgub_seznam
+from objects import e,m, load_object,save_object, faktorji_toplotnih_izgub_seznam, Projekti
 from flask import g
 from shutil import copyfile
 from openpyxl import load_workbook
