@@ -175,8 +175,8 @@ def show_teardown(exception):
     	pass
     save_object(p,"save.pkl")
 
-@app.route("/chart")
-def build_plot():
+@app.route("/chart/<ime_stavbe>")
+def build_plot(ime_stavbe):
     ogrevalni_meseci = [1,2,3,10,11,12]
     sampling_time = 0.5 #v urah
 
@@ -202,8 +202,8 @@ def build_plot():
         my_xticks.append(date.split(" ")[0])
         y.append(temperatura)
         
-        p.stavbe["Hiša Krško"].zunanja_temperatura = temperatura
-        izgube = round(p.stavbe["Hiša Krško"].ventilacijske_in_transmisijske_izgube())
+        p.stavbe[ime_stavbe].zunanja_temperatura = temperatura
+        izgube = round(p.stavbe[ime_stavbe].ventilacijske_in_transmisijske_izgube())
         if ogrevanje_prizgano:
             izgube_kwh = izgube*sampling_time/1000
         else:
