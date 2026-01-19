@@ -1,7 +1,7 @@
 import pickle
 from openpyxl import load_workbook
 
-wb = load_workbook(filename = 'materiali_translated.xlsx')
+wb = load_workbook(filename = 'materials.xlsx')
 ws = wb['Sheet']
 #print(ws.max_row)
 

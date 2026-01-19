@@ -1,6 +1,6 @@
 # Building Energy Calculator
 
-A web application for calculating thermal losses in buildings using standard building physics formulas.
+A web application for calculating thermal losses in buildings using standard building physics formulas. Available as both a web application and a native desktop GUI application.
 
 ## Features
 
@@ -18,17 +18,24 @@ Requires Python 3.7+ and pip.
    ```bash
    git clone https://github.com/yourusername/energetski-izracun-hise.git
    cd energetski-izracun-hise
-   pip install -r requirements.txt
+   pip3 install -r requirements.txt
    ```
+
+   **Note:** The desktop GUI version requires PyQt5 and PyQtWebEngine.
 
 2. Run the application:
+
+   **Web version (browser):**
    ```bash
-   python server.py
+   python3 server.py
    ```
+   Then open `http://localhost:8000` in your browser.
 
-3. Open `http://localhost:8000` in your browser.
-
-For development: `pip install -e .`
+   **Desktop GUI version:**
+   ```bash
+   python3 gui.py
+   ```
+   This opens a native desktop application with the web interface embedded.
 
 ## Usage
 
@@ -43,13 +50,7 @@ Browse the material database organized by type, or add custom materials with the
 
 ### Weather Data
 
-The included `file.xlsx` contains example weather data from Cerklje, Slovenia with hourly temperatures. **Replace this file with your own local weather data** to get accurate calculations for your location. The file should contain temperature readings for the heating season.
-
-## Configuration
-
-Set environment variables:
-- `PORT`: Server port (default: 8000)
-- `DEBUG`: Enable debug mode (default: False)
+The included `weather_data.xlsx` contains example weather data from Cerklje, Slovenia with hourly temperatures. **Replace this file with your own local weather data** to get accurate calculations for your location. The file should contain temperature readings for the heating season.
 
 ## Files
 
@@ -57,29 +58,9 @@ Set environment variables:
 - `objects.py`: Business logic and data models
 - `templates/`: HTML templates
 - `static/`: CSS, JS, images
-- `materiali.xlsx`: Building materials database
-- `file.xlsx`: **Replace with your local weather data** (example data included)
+- `materials.xlsx`: Building materials database
+- `weather_data.xlsx`: Weather data
 - `requirements.txt`: Python dependencies
-
-## Calculations
-
-Uses standard building physics formulas:
-
-- Transmission losses: H_T = A × U × f × ΔT
-- Ventilation losses: H_V = 0.34 × n × V × ΔT
-- Total losses: H_total = (H_T + H_V) × f_correction
-
-Where:
-- A: surface area [m²]
-- U: thermal transmittance [W/m²K]
-- f: correction factor
-- ΔT: temperature difference [K]
-- n: air exchange rate [h⁻¹]
-- V: room volume [m³]
-
-## Contributing
-
-Contributions welcome. Create a virtual environment, install with `pip install -e .`, and run tests with `pytest`.
 
 ## License
 

@@ -7,7 +7,7 @@ from openpyxl import load_workbook
 import datetime
 import os
 
-wb = load_workbook(filename = 'file.xlsx')
+wb = load_workbook(filename = 'weather_data.xlsx')
 ws = wb['Sheet']
 
 
@@ -241,10 +241,19 @@ def build_plot(building_name):
     return render_template("chart.html", tabela=table, kumulativne_izgube=cumulative_losses, cena_goriva=fuel_price, stroski_ogrevanja=heating_costs)
 
 
-if __name__ == "__main__":
+def main():
+    """Main function to run the Flask web server."""
     import os
     port = int(os.environ.get('PORT', 8000))
     debug = os.environ.get('DEBUG', 'False').lower() == 'true'
     app.jinja_env.auto_reload = True
     app.config['TEMPLATES_AUTO_RELOAD'] = True
     app.run(port=port, host='0.0.0.0', debug=debug)
+
+
+if __name__ == "__main__":
+    main()
+else:
+    # When imported (e.g., by gui_app.py), disable debug features
+    app.jinja_env.auto_reload = False
+    app.config['TEMPLATES_AUTO_RELOAD'] = False
