@@ -1,8 +1,8 @@
 import pickle
 from openpyxl import load_workbook
 
-wb = load_workbook(filename = 'materiali.xlsx')
-ws = wb['Sheet1']
+wb = load_workbook(filename = 'materiali_translated.xlsx')
+ws = wb['Sheet']
 #print(ws.max_row)
 
 def save_object(obj,filename):
@@ -13,209 +13,238 @@ def load_object(filename):
     with open(filename,"rb") as out:
         return pickle.load(out)
 
-class Materiali:
+class Materials:
     def __init__(self):
-        self.materiali = {}
+        self.materials = {}
+        # Translation mapping for material categories
+        self.category_translations = {
+            "malta": "mortar",
+            "naravni kamen in zemlja": "natural stone and earth",
+            "polnila": "fillers",
+            "betoni": "concretes",
+            "opeke": "bricks",
+            "les": "wood",
+            "izolacije": "insulations",
+            "Toplotna izolacija": "thermal insulation",
+            "metali": "metals",
+            "steklo": "glass",
+            "sintetični materiali": "synthetic materials",
+            "barve": "paints",
+            "plošče": "boards",
+            "bitumen in asfalt": "bitumen and asphalt",
+            "materiali za obloge": "cladding materials",
+            "talne obloge": "floor coverings",
+            "zidovi": "walls",
+            "zrak": "air"
+        }
+
         #populate types
         for i in range(2,ws.max_row+1):
             mat_type = ws.cell(row=i,column=1).value
-            if not mat_type in self.materiali:
-                self.materiali[mat_type] = {}
+            if mat_type:
+                # Translate category name to English
+                english_type = self.category_translations.get(mat_type, mat_type)
+                if not english_type in self.materials:
+                    self.materials[english_type] = {}
 
         #populate values
         for i in range(2,ws.max_row+1):
             mat_type = ws.cell(row=i,column=1).value
             name = ws.cell(row=i,column=2).value
             conductivity = ws.cell(row=i,column=3).value
-            self.materiali[mat_type][name] = conductivity
+            if mat_type and name and conductivity is not None:
+                # Translate category name to English
+                english_type = self.category_translations.get(mat_type, mat_type)
+                self.materials[english_type][name] = conductivity
 
-m = Materiali()
+m = Materials()
 
 class Element:
-    def __init__(self,ime,vrsta=None,prehodnost=None):
-        self.ime = ime
-        self.vrsta = vrsta
-        self.sloji=[]
-        self.prehodnost = prehodnost
-        self.prehodnost = self.prehodnost_preracun() #W/(m^2K)
-        if prehodnost != None:
+    def __init__(self,name,type=None,transmittance=None):
+        self.name = name
+        self.type = type
+        self.layers=[]
+        self.transmittance = transmittance
+        self.transmittance = self.calculate_transmittance() #W/(m^2K)
+        if transmittance != None:
             self.lock = True
         else:
             self.lock = False
 
-    def dodaj_sloj(self,ime_sloja,debelina,prevodnost):
+    def add_layer(self,layer_name,thickness,conductivity):
         if not self.lock:
-            self.sloji.append((ime_sloja,debelina,prevodnost))
-            self.prehodnost_preracun()
+            self.layers.append((layer_name,thickness,conductivity))
+            self.calculate_transmittance()
         else:
-            raise Exception("Ni mogoce dodajati slojev ze pripravljenim elementom")
+            raise Exception("Cannot add layers to pre-configured elements")
 
-    def odstrani_sloj(self,ime_sloja):
+    def remove_layer(self,layer_name):
         i = 0
-        for s in self.sloji:
-            if s[0] == ime_sloja:
+        for s in self.layers:
+            if s[0] == layer_name:
                 break
             i += 1
-        del self.sloji[i]
-        self.prehodnost_preracun()
+        del self.layers[i]
+        self.calculate_transmittance()
 
 
-    def prehodnost_preracun(self):
-        if self.vrsta == "predpripravljena":
-            return self.prehodnost
-        if self.vrsta == "stena" or self.vrsta == "strop" or self.vrsta == "tla":
-            if self.vrsta == "stena":
+    def calculate_transmittance(self):
+        if self.type == "pre-configured":
+            return self.transmittance
+        if self.type == "wall" or self.type == "ceiling" or self.type == "floor":
+            if self.type == "wall":
                 a = 0.17
-            elif self.vrsta == "strop":
+            elif self.type == "ceiling":
                 a = 0.14
-            elif self.vrsta == "tla":
+            elif self.type == "floor":
                 a = 0.21
-            self.prestop = a
+            self.thermal_resistance = a
             b=a
-            for material,debelina,prevodnost in self.sloji:
-                b += debelina/prevodnost
+            for material,thickness,conductivity in self.layers:
+                b += thickness/conductivity
             out = 1/b
-            self.prehodnost = out
+            self.transmittance = out
             return out
         else:
-            raise Exception("Ni znana vrsta elementa: %s" % self.vrsta)
+            raise Exception("Unknown element type: %s" % self.type)
 
-class Elementi:
+class Elements:
     def __init__(self):
-        self.elementi = {}
+        self.elements = {}
 
-    def dodaj_element(self,ime,vrsta,prehodnost=None):
-        if ime == "":
+    def add_element(self,name,type,transmittance=None):
+        if name == "":
             raise Exception("Name cannot be empty")
-        self.elementi[ime] = Element(ime,vrsta,prehodnost)
+        self.elements[name] = Element(name,type,transmittance)
 
-    def odstrani_element(self,ime):
-        del self.elementi[ime]
+    def remove_element(self,name):
+        del self.elements[name]
 
 
-class GradbeniElement:
-    def __init__(self,ime,faktor_toplotnih_izgub,tip,povrsina,prehodnost,element):
-        self.ime = ime
-        self.tip = tip
+class BuildingElement:
+    def __init__(self,name,heat_loss_factor,type,area,transmittance,element):
+        self.name = name
+        self.type = type
         self.element = element
-        self.faktor_toplotnih_izgub = faktor_toplotnih_izgub
-        self.povrsina = povrsina
-        self.prehodnost = prehodnost
-        self.transmisijske_izgube = prehodnost*povrsina*faktor_toplotnih_izgub
+        self.heat_loss_factor = heat_loss_factor
+        self.area = area
+        self.transmittance = transmittance
+        self.transmission_losses = transmittance*area*heat_loss_factor
 
-class GradbeniElementi:
+class BuildingElements:
     def __init__(self):
-        self.elementi = {}
-    def dodaj_gradbeni_element(self,ime,fk,tip,Ak,material_prehodnost,material):
-        if ime == "":
+        self.elements = {}
+    def add_building_element(self,name,hlf,type,area,material_transmittance,material):
+        if name == "":
             raise Exception("Name cannot be empty")
-        self.elementi[ime] = GradbeniElement(ime,fk,tip,Ak,material_prehodnost,material)
+        self.elements[name] = BuildingElement(name,hlf,type,area,material_transmittance,material)
 
-    def odstrani_gradbeni_element(self,ime):
-        del self.elementi[ime]
+    def remove_building_element(self,name):
+        del self.elements[name]
 
-class Prostor:
-    def __init__(self,stavba,ime,minimalna_izmenjava_zraka, volumen, prostor_z_visjo_temperaturo,povrsina_tal,notranja_temperatura):
-        self.notranja_temperatura = notranja_temperatura
-        self.ime = ime
-        self.stavba = stavba
-        self.gradbeni_elementi = GradbeniElementi()
-        self.volumen = volumen #m^3
-        self.minimalna_izmenjava_zraka = minimalna_izmenjava_zraka #n^-1
-        self.povrsina_tal = povrsina_tal #m^2
-        self.prostor_z_visjo_temperaturo = prostor_z_visjo_temperaturo
+class Room:
+    def __init__(self,building,name,min_air_exchange, volume, higher_temp_room,floor_area,internal_temperature):
+        self.internal_temperature = internal_temperature
+        self.name = name
+        self.building = building
+        self.building_elements = BuildingElements()
+        self.volume = volume #m^3
+        self.min_air_exchange = min_air_exchange #n^-1
+        self.floor_area = floor_area #m^2
+        self.higher_temp_room = higher_temp_room
 
-    def temperaturna_razlika(self):
-        return self.notranja_temperatura-self.stavba.zunanja_temperatura
+    def temperature_difference(self):
+        return self.internal_temperature-self.building.external_temperature
 
-    def transmisijske_izgube(self):
-        sum_transmisijske = 0
-        for n,g in self.gradbeni_elementi.elementi.items():
-            sum_transmisijske+=g.transmisijske_izgube
-        return sum_transmisijske*self.temperaturna_razlika()
+    def transmission_losses(self):
+        sum_transmission = 0
+        for n,g in self.building_elements.elements.items():
+            sum_transmission+=g.transmission_losses
+        return sum_transmission*self.temperature_difference()
 
-    def ventilacijske_izgube(self):
-        sum_ventilacijske = 0
-        return 0.34*self.minimalna_izmenjava_zraka*self.volumen*self.temperaturna_razlika()
+    def ventilation_losses(self):
+        sum_ventilation = 0
+        return 0.34*self.min_air_exchange*self.volume*self.temperature_difference()
 
-    def ventilacijske_in_transmisijske_izgube(self):
-        if self.prostor_z_visjo_temperaturo:
-            self.korekcijski_faktor = 1.6
+    def ventilation_and_transmission_losses(self):
+        if self.higher_temp_room:
+            self.correction_factor = 1.6
         else:
-            self.korekcijski_faktor = 1.0
-        return (self.transmisijske_izgube()+self.ventilacijske_izgube())*self.korekcijski_faktor
+            self.correction_factor = 1.0
+        return (self.transmission_losses()+self.ventilation_losses())*self.correction_factor
 
-    def grelna_kapaciteta(self):
-        return self.povrsina_tal*self.stavba.toplotni_faktor
+    def heating_capacity(self):
+        return self.floor_area*self.building.thermal_factor
 
-    def izgube(self):
-        return self.ventilacijske_in_transmisijske_izgube() + self.grelna_kapaciteta()
+    def losses(self):
+        return self.ventilation_and_transmission_losses() + self.heating_capacity()
 
-class Stavba:
-    def __init__(self,ime,toplotni_faktor, zunanja_temperatura):
-        self.ime = ime
-        self.toplotni_faktor = toplotni_faktor
-        self.zunanja_temperatura = zunanja_temperatura
-        self.prostori = {}
+class Building:
+    def __init__(self,name,thermal_factor, external_temperature):
+        self.name = name
+        self.thermal_factor = thermal_factor
+        self.external_temperature = external_temperature
+        self.rooms = {}
 
-    def dodaj_prostor(self,ime, minimalna_izmenjava_zraka, volumen,prostor_z_visjo_temperaturo,povrsina_tal,notranja_temperatura):
-        if ime == "":
+    def add_room(self,name, min_air_exchange, volume,higher_temp_room,floor_area,internal_temperature):
+        if name == "":
             raise Exception("Name cannot be empty")
-        p = Prostor(self,ime, minimalna_izmenjava_zraka, volumen,prostor_z_visjo_temperaturo,povrsina_tal,notranja_temperatura)
-        self.prostori[ime] = p
-        return p
+        r = Room(self,name, min_air_exchange, volume,higher_temp_room,floor_area,internal_temperature)
+        self.rooms[name] = r
+        return r
 
-    def odstrani_prostor(self,ime):
-        del self.prostori[ime]
+    def remove_room(self,name):
+        del self.rooms[name]
 
-    def transmisijske_izgube(self):
-        sum_transmisijske = 0
-        for ime_prostora,prostor in self.prostori.items():
-            sum_transmisijske += prostor.transmisijske_izgube()
-        return sum_transmisijske
+    def transmission_losses(self):
+        sum_transmission = 0
+        for room_name,room in self.rooms.items():
+            sum_transmission += room.transmission_losses()
+        return sum_transmission
 
-    def ventilacijske_izgube(self):
-        sum_ventilacijske = 0
-        for ime_prostora,prostor in self.prostori.items():
-            sum_ventilacijske += prostor.ventilacijske_izgube()
-        return sum_ventilacijske
+    def ventilation_losses(self):
+        sum_ventilation = 0
+        for room_name,room in self.rooms.items():
+            sum_ventilation += room.ventilation_losses()
+        return sum_ventilation
 
-    def izgube(self):
-        sum_izgube = 0
-        for ime_prostora,prostor in self.prostori.items():
-            sum_izgube += prostor.izgube()
-        return sum_izgube
+    def losses(self):
+        sum_losses = 0
+        for room_name,room in self.rooms.items():
+            sum_losses += room.losses()
+        return sum_losses
 
-    def ventilacijske_in_transmisijske_izgube(self):
-        sum_izgube = 0
-        for ime_prostora,prostor in self.prostori.items():
-            sum_izgube += prostor.ventilacijske_in_transmisijske_izgube()
-        return sum_izgube
+    def ventilation_and_transmission_losses(self):
+        sum_losses = 0
+        for room_name,room in self.rooms.items():
+            sum_losses += room.ventilation_and_transmission_losses()
+        return sum_losses
 
-    def povrsina(self):
+    def area(self):
         print("ok")
-        sum_kvadratura = 0
-        for ime_prostora,prostor in self.prostori.items():
-            print("prostor:",ime_prostora)
-            sum_kvadratura += prostor.povrsina_tal
-        return sum_kvadratura
+        sum_area = 0
+        for room_name,room in self.rooms.items():
+            print("room:",room_name)
+            sum_area += room.floor_area
+        return sum_area
 
-class Projekti:
+class Projects:
     def __init__(self):
-        self.stavbe = {}
+        self.buildings = {}
 
-    def dodaj_stavbo(self,ime,toplotni_faktor, zunanja_temperatura):
-        if ime == "":
+    def add_building(self,name,thermal_factor, external_temperature):
+        if name == "":
             raise Exception("Name cannot be empty")
-        s = Stavba(ime,toplotni_faktor, zunanja_temperatura)
-        self.stavbe[ime] = s
-        return s
-    def odstrani_stavbo(self,ime):
-        del self.stavbe[ime]
+        b = Building(name,thermal_factor, external_temperature)
+        self.buildings[name] = b
+        return b
+    def remove_building(self,name):
+        del self.buildings[name]
 
-e = Elementi()
+e = Elements()
 """
-e.dodaj_element("zunanji zid","predpripravljena",0.472)
+# Example code commented out - using old Slovenian class names
+# e.add_element("external wall","pre-configured",0.472)
 e.dodaj_element("notranji zid","predpripravljena",1.54)
 e.dodaj_element("tla na zemljo","predpripravljena",0.672)
 e.dodaj_element("strop in tla med etazami","predpripravljena",0.63)
@@ -233,42 +262,42 @@ e.dodaj_element("lesena stena",vrsta="stena")
 #print(e.elementi)
 
 
-faktorji_toplotnih_izgub = {
-    "neposredno v okolico" : {
-        "toplotni mostovi izolirani" : 1.0,
-        "toplotni mostovi neizolirani" : 1.4,
-        "okna in vrata" : 1.0
+heat_loss_factors = {
+    "directly to environment" : {
+        "thermal bridges insulated" : 1.0,
+        "thermal bridges uninsulated" : 1.4,
+        "windows and doors" : 1.0
     },
-    "skozi ogrevan prostor" : {
-        "toplotni mostovi izolirani" : 0.15, #originalno so bili tu zaradi nekega razloga 0.8
-        "toplotni mostovi neizolirani" : 1.12
+    "through heated space" : {
+        "thermal bridges insulated" : 0.15, #originally were 0.8 for some reason
+        "thermal bridges uninsulated" : 1.12
     },
-    "skozi tla" : {
-        "toplotni mostovi izolirani" : 0.3,
-        "toplotni mostovi neizolirani" : 0.42
+    "through floors" : {
+        "thermal bridges insulated" : 0.3,
+        "thermal bridges uninsulated" : 0.42
     },
-    "skozi podstresje": {
-        "toplotni mostovi izolirani" : 0.9,
-        "toplotni mostovi neizolirani" : 1.26
+    "through attic": {
+        "thermal bridges insulated" : 0.9,
+        "thermal bridges uninsulated" : 1.26
     },
-    "skozi dvignjena tla" : {
-        "toplotni mostovi izolirani" : 0.9,
-        "toplotni mostovi neizolirani" : 1.26
+    "through raised floors" : {
+        "thermal bridges insulated" : 0.9,
+        "thermal bridges uninsulated" : 1.26
     },
-    "skozi sosednjo stavbo" : {
-        "toplotni mostovi izolirani" : 0.5,
-        "toplotni mostovi neizolirani" : 0.7
+    "through adjacent building" : {
+        "thermal bridges insulated" : 0.5,
+        "thermal bridges uninsulated" : 0.7
     },
-    "skozi sosednje stanovanje" : {
-        "toplotni mostovi izolirani" : 0.3,
-        "toplotni mostovi neizolirani" : 0.42
+    "through adjacent apartment" : {
+        "thermal bridges insulated" : 0.3,
+        "thermal bridges uninsulated" : 0.42
     }
 }
 
-faktorji_toplotnih_izgub_seznam = {}
-for vrsta, variante in faktorji_toplotnih_izgub.items():
-    for varianta,vrednost in variante.items():
-        faktorji_toplotnih_izgub_seznam[vrsta+" / "+varianta] = vrednost
+heat_loss_factors_list = {}
+for type, variants in heat_loss_factors.items():
+    for variant,value in variants.items():
+        heat_loss_factors_list[type+" / "+variant] = value
 
 
 """

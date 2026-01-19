@@ -1,0 +1,78 @@
+{% extends "template.html" %}
+{% block content %}
+<div style="max-width: 800px; margin: 20px auto; padding: 20px; font-family: Arial, sans-serif; line-height: 1.6;">
+
+<h1>Building Energy Calculator - Quick Start</h1>
+
+<p><strong>BuildingEnergyCalculator</strong> helps calculate heating energy requirements for buildings.</p>
+
+<h2>Navigation</h2>
+<ul>
+<li><strong>How to Use</strong> - This guide (you're here)</li>
+<li><strong>Buildings</strong> - Manage your building projects</li>
+<li><strong>Elements</strong> - Define building materials and components</li>
+</ul>
+
+<h2>Quick Start Guide</h2>
+
+<h3>1. Set up Building Materials (Elements tab)</h3>
+<p>First, define the building materials you'll use:</p>
+<ul>
+<li>Go to <strong>Elements</strong> tab</li>
+<li>Add building elements (walls, floors, ceilings)</li>
+<li>Add material layers to each element</li>
+<li>Choose from predefined materials or add custom ones</li>
+</ul>
+
+<h3>2. Create Your Building (Buildings tab)</h3>
+<p>Now create your building project:</p>
+<ul>
+<li>Go to <strong>Buildings</strong> tab</li>
+<li>Click "Add building"</li>
+<li>Set thermal factor (usually 13) and external temperature (-10°C)</li>
+</ul>
+
+<h3>3. Add Rooms</h3>
+<p>For each building, add rooms:</p>
+<ul>
+<li>Click "Add room" for your building</li>
+<li>Set room properties: volume, air exchange, floor area, temperature</li>
+</ul>
+
+<h3>4. Add Building Elements to Rooms</h3>
+<p>For each room, define its envelope:</p>
+<ul>
+<li>Add building elements (walls, floors, ceilings) to each room</li>
+<li>Select from elements you created in the Elements tab</li>
+<li>Set surface areas for each element</li>
+</ul>
+
+<h3>5. Calculate and View Results</h3>
+<p>The app automatically calculates thermal losses. To see detailed results:</p>
+<ul>
+<li>Click "Calculate Energy Consumption" for detailed energy analysis and costs</li>
+<li>View transmission and ventilation losses per room</li>
+<li>See total building energy requirements</li>
+</ul>
+
+<h2>Key Features</h2>
+<ul>
+<li>Automatic thermal loss calculations</li>
+<li>Material database with thermal properties</li>
+<li>Weather data integration</li>
+<li>Energy cost estimation</li>
+<li>Interactive charts and reports</li>
+</ul>
+
+<h2>Technical Notes</h2>
+<ul>
+<li>Uses standard building physics formulas</li>
+<li>Weather data from Cerklje, Slovenia</li>
+<li>Heating season: October to March</li>
+<li>All work is automatically saved</li>
+</ul>
+
+<p><strong>Need help?</strong> Check the other tabs for detailed options, or refer to the full documentation.</p>
+
+</div>
+{% endblock %}

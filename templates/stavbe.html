@@ -1,198 +1,201 @@
 {% extends "template.html" %}
 {% block content %}
-	<!-- Stavba -->
-	{% for ime_stavbe,stavba in projekti.items() %}
+	<!-- Building -->
+	{% for ime_stavbe,stavba in projects.items() %}
 		<div style="padding:15px;border: 2px;border-color: black;border-width: 2px;border-style: double;">
-			Stavba: {{ime_stavbe}}
-			<form action="/odstrani_stavbo" method="post">
+			Building: {{ime_stavbe}}
+			<form action="/remove_building" method="post">
 				<button class="delete-button" name="odstrani_stavbo_button" value="{{ime_stavbe}}" type="submit"></button>
 			</form>
 			<br>
-			<form method="post" action="/spremeni_podatke_stavbe">
+			<form method="post" action="/change_building_data">
 				<table>
 					<tr>
-						<td>Toplotni faktor stavbe:</td><td> <input class="value_input_box" type="text" name="toplotni_faktor" value="{{"%.5G"|format(stavba.toplotni_faktor)}}" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';"/></td>
+						<td>Building thermal factor: <span class="help-icon" onclick="showThermalFactorHelp()">?</span></td><td> <input class="value_input_box" type="text" name="thermal_factor" value="{{"%.5G"|format(stavba.thermal_factor)}}" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';"/></td>
 					</tr>
 					<tr>
-						<td>Zunanja temperatura:</td><td> <input class="value_input_box" type="text" name="zunanja_temperatura" value="{{"%.5G"|format(stavba.zunanja_temperatura)}}" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';"/> [°C]</td>
+						<td>External temperature: <span class="help-icon" onclick="showExternalTemperatureHelp()">?</span></td><td> <input class="value_input_box" type="text" name="external_temperature" value="{{"%.5G"|format(stavba.external_temperature)}}" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';"/> [°C]</td>
 					</tr>
 					<tr>
-						<td><button name="ime_stavbe" value="{{ime_stavbe}}" type="submit">Spremeni podatke stavbe</button></td>
+						<td><button name="building_name" value="{{ime_stavbe}}" type="submit">Change building data</button></td>
 					</tr>
 				</table>
 			</form>
-			<br>
-			<a href="/chart/{{ime_stavbe}}">Preračun izgub</a>
 			<br><br>
-			Prostori:
-			<!-- Prostori -->
-			{% for ime_prostora,prostor in stavba.prostori.items() %}
+			Rooms:
+			<!-- Rooms -->
+			{% for ime_prostora,prostor in stavba.rooms.items() %}
 				<div class="prostor" style="padding:15px;border: 2px;border-color: black;border-width: 2px;border-style: double; background:gainsboro;">
-					<div class="prostor-title"> Prostor: <div style="display:inline; font-weight: bold;">{{ime_prostora}}<form action="/odstrani_prostor/{{ime_stavbe}}/{{ime_prostora}}" method="post">
+					<div class="prostor-title"> Room: <div style="display:inline; font-weight: bold;">{{ime_prostora}}<form action="/remove_room/{{ime_stavbe}}/{{ime_prostora}}" method="post">
 						<button class="delete-button" name="odstrani_prostor_button" value="add" type="submit"></button>
 					</form></div> </div>
-					
-					<form action="/spremeni_podatke_prostora/{{ime_stavbe}}/{{ime_prostora}}" method="post">
+
+					<form action="/change_room_data/{{ime_stavbe}}/{{ime_prostora}}" method="post">
 						<table class="prostor-table">
 							<tr>
-								<td>Minimalna izmenjava zraka:</td>
+								<td>Minimum air exchange: <span class="help-icon" onclick="showMinAirExchangeHelp()">?</span></td>
 								<td>
-									<input class="value_input_box" type="text" name="minimalna_izmenjava_zraka" value="{{"%.5G"|format(prostor.minimalna_izmenjava_zraka)}}" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';">[n^-1]
+									<input class="value_input_box" type="text" name="min_air_exchange" value="{{"%.5G"|format(prostor.min_air_exchange)}}" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';">[n^-1]
 								</td>
-								
+
 							</tr>
 							<tr>
-								<td>Volumen:</td>
-								<td><input class="value_input_box" type="text" name="volumen" value="{{"%.5G"|format(prostor.volumen)}}" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';">[m^3]</td>
+								<td>Volume: <span class="help-icon" onclick="showVolumeHelp()">?</span></td>
+								<td><input class="value_input_box" type="text" name="volume" value="{{"%.5G"|format(prostor.volume)}}" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';">[m^3]</td>
 							</tr>
 							<tr>
-								<td>Prostor z višjo temperaturo:</td>
-								{% if prostor.prostor_z_visjo_temperaturo %}
-									<td><input type="checkbox" name="prostor_z_visjo_temperaturo" checked></td>
+								<td>Room with higher temperature: <span class="help-icon" onclick="showHigherTempRoomHelp()">?</span></td>
+								{% if prostor.higher_temp_room %}
+									<td><input type="checkbox" name="higher_temp_room" checked></td>
 								{% else %}
-									<td><input type="checkbox" name="prostor_z_visjo_temperaturo"></td>
+									<td><input type="checkbox" name="higher_temp_room"></td>
 								{% endif %}
 							</tr>
 							<tr>
-								<td>Površina tal:</td>
-								<td><input class="value_input_box" type="text" name="povrsina_tal" value="{{"%.5G"|format(prostor.povrsina_tal)}}" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';">[m^2]</td>
-								
+								<td>Floor area: <span class="help-icon" onclick="showFloorAreaHelp()">?</span></td>
+								<td><input class="value_input_box" type="text" name="floor_area" value="{{"%.5G"|format(prostor.floor_area)}}" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';">[m^2]</td>
+
 							</tr>
 							<tr>
-								<td>Notranja temperatura:</td>
-								<td><input class="value_input_box" type="text" name="notranja_temperatura" value="{{"%.5G"|format(prostor.notranja_temperatura)}}" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';">[°C]</td>
-								
+								<td>Internal temperature: <span class="help-icon" onclick="showInternalTemperatureHelp()">?</span></td>
+								<td><input class="value_input_box" type="text" name="internal_temperature" value="{{"%.5G"|format(prostor.internal_temperature)}}" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';">[°C]</td>
+
 							</tr>
 						</table>
-						<button name="spremeni_podatke_prostora" value="add" type="submit">Spremeni podatke prostora</button>
+						<button name="spremeni_podatke_prostora" value="add" type="submit">Change room data</button>
 						<table class="prostor-table">
 							<tr>
-								<td>Transmisijske izgube:</td>
-								<td>{{"%.5G"|format(prostor.transmisijske_izgube())}} [W]</td>
+								<td>Transmission losses: <span class="help-icon" onclick="showTransmissionLossesHelp()">?</span></td>
+								<td>{{"%.5G"|format(prostor.transmission_losses())}} [W]</td>
 							</tr>
 							<tr>
-								<td>Ventilacijske izgube:</td>
-								<td>{{"%.5G"|format(prostor.ventilacijske_izgube())}} [W]</td>
+								<td>Ventilation losses: <span class="help-icon" onclick="showVentilationLossesHelp()">?</span></td>
+								<td>{{"%.5G"|format(prostor.ventilation_losses())}} [W]</td>
 							</tr>
 							<tr>
-								<td>Vent. + Transmisijske izgube:</td> <td>{{"%.5G"|format(prostor.ventilacijske_in_transmisijske_izgube())}} [W]</td>
+								<td>Vent. + Transmission losses: <span class="help-icon" onclick="showVentTransLossesHelp()">?</span></td> <td>{{"%.5G"|format(prostor.ventilation_and_transmission_losses())}} [W]</td>
 							</tr>
 							<tr>
-								<td>Grelna kapaciteta:</td> <td>{{"%.5G"|format(prostor.grelna_kapaciteta())}} [W]</td>
+								<td>Heating capacity: <span class="help-icon" onclick="showHeatingCapacityHelp()">?</span></td> <td>{{"%.5G"|format(prostor.heating_capacity())}} [W]</td>
 							</tr>
 							<tr>
-								<td>SKupne izgube:</td> <td>{{"%.5G"|format(prostor.izgube())}} [W]</td>
+								<td>Total losses: <span class="help-icon" onclick="showTotalLossesHelp()">?</span></td> <td>{{"%.5G"|format(prostor.losses())}} [W]</td>
 							</tr>
 						</table>
 					</form>
 					<br><br>
 					
-					<!-- Gradbeni elementi -->
+					<!-- Building Elements -->
 					<div class="gradbeni-elementi">
-						<button onclick="saveCache('gradbeni-element-hideable-{{ime_prostora}}')">Gradbeni Elementi</button>
-						{% for ime_gradbenega_elementa,gradbeni_element in prostor.gradbeni_elementi.elementi.items() %}
+						<button onclick="saveCache('gradbeni-element-hideable-{{ime_prostora}}')">Building Elements</button>
+						{% for ime_gradbenega_elementa,gradbeni_element in prostor.building_elements.elements.items() %}
 							<div class="gradbeni-element" name="gradbeni-element-hideable-{{ime_prostora}}">
 								<div class="gradbeni-element-title">{{ime_gradbenega_elementa}}
-								<form action="/odstrani_gradbeni_element/{{ime_stavbe}}/{{ime_prostora}}/{{ime_gradbenega_elementa}}" method="post">
+								<form action="/remove_building_element/{{ime_stavbe}}/{{ime_prostora}}/{{ime_gradbenega_elementa}}" method="post">
 									<button class="delete-button" name="odstrani_gradbeni_element" value="add" type="submit"></button>
 								</form></div>
 								<table>
 									<tr>
-										<td >Površina gradbenega elementa:</td><td>{{"%.5G"|format(gradbeni_element.povrsina)}} [m^2]</td>
+										<td >Building element area: <span class="help-icon" onclick="showBuildingElementAreaHelp()">?</span></td><td>{{"%.5G"|format(gradbeni_element.area)}} [m^2]</td>
 									</tr>
 									<tr>
-										<td >Vrsta gradbenega elementa:</td><td>{{gradbeni_element.tip}}</td>
+										<td >Building element type: <span class="help-icon" onclick="showBuildingElementTypeHelp()">?</span></td><td>{{gradbeni_element.type}}</td>
 									</tr>
-									
+
 									<tr>
-										<td >Faktor toplotnih izgub gradbenega elementa:</td><td>{{"%.5G"|format(gradbeni_element.faktor_toplotnih_izgub)}}</td>
+										<td >Building element heat loss factor: <span class="help-icon" onclick="showBuildingElementHeatLossFactorHelp()">?</span></td><td>{{"%.5G"|format(gradbeni_element.heat_loss_factor)}}</td>
 									</tr>
-									
+
 									<tr>
-										<td >Prehodnost elementa:</td><td>{{"%.5G"|format(gradbeni_element.prehodnost)}} [W/(m^2K)]</td>
+										<td >Element thermal transmittance: <span class="help-icon" onclick="showElementThermalTransmittanceHelp()">?</span></td><td>{{"%.5G"|format(gradbeni_element.transmittance)}} [W/(m^2K)]</td>
 									</tr>
-									
+
 									<tr>
-										<td >Element:</td><td>{{gradbeni_element.element}}</td>
+										<td >Element: <span class="help-icon" onclick="showElementHelp()">?</span></td><td>{{gradbeni_element.element}}</td>
 									</tr>
 									<tr>
-										<td >Transmisijske izgube:</td><td>{{"%.5G"|format(gradbeni_element.transmisijske_izgube)}} [W/K] </td>
+										<td >Transmission losses: <span class="help-icon" onclick="showElementTransmissionLossesHelp()">?</span></td><td>{{"%.5G"|format(gradbeni_element.transmission_losses)}} [W/K] </td>
 									</tr>
 								</table>
 							</div>
 						{% endfor %}
-						<!-- Dodajanje gradbenih elementov -->
+						<!-- Add Building Elements -->
 						<div class="gradbeni-element" name="gradbeni-element-hideable-{{ime_prostora}}">
-							<form action="/dodaj_gradbeni_element/{{ime_stavbe}}/{{ime_prostora}}" method="post">
-								Ime gradbenega elementa: <input class="text_input_box" type="text" name="ime_gradbenega_elementa" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';"/>
+							<form action="/add_building_element/{{ime_stavbe}}/{{ime_prostora}}" method="post">
+								Building element name: <span class="help-icon" onclick="showBuildingElementNameHelp()">?</span><input class="text_input_box" type="text" name="building_element_name" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';"/>
 								<br>
-								Vrsta gradbenega elementa / Faktor toplotnih izgub:
-								
-								<select name="faktor_toplotnih_izgub">
-									{% for k,v in faktorji_toplotnih_izgub_seznam.items() %}
+								Building element type / Heat loss factor: <span class="help-icon" onclick="showBuildingElementTypeHeatLossFactorHelp()">?</span>
+
+								<select name="heat_loss_factor">
+									{% for k,v in heat_loss_factors_list.items() %}
 										<option value="{{(k,v)}}">{{k}}</option>
 									{% endfor %}
 								</select>
 								<br>
-								Površina gradbenega elementa: <input class="value_input_box" type="text" name="povrsina" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';"/> [m^2]
+								Building element area: <span class="help-icon" onclick="showBuildingElementAreaInputHelp()">?</span><input class="value_input_box" type="text" name="area" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';"/> [m^2]
 								<br>
-								Element:
-								
+								Element: <span class="help-icon" onclick="showElementSelectHelp()">?</span>
+
 								<select name="element">
-									{% for ime_elementa,element in elementi.items() %}
-										<option value="{{(element.ime,element.prehodnost)}}">{{ime_elementa}}</option>
+									{% for ime_elementa,element in elements.items() %}
+										<option value="{{(element.name,element.transmittance)}}">{{ime_elementa}}</option>
 									{% endfor %}
 								</select>
 								<br>
-								<button name="dodaj_gradbeni_element" value="add" type="submit">Dodaj gradbeni element</button>
+								<button name="add_building_element" value="add" type="submit">Add building element</button>
 							</form>
 						</div>
 					</div>
 				</div>
 			{% endfor %}
-			<!-- Dodajanje prostorov -->
+			<!-- Add Rooms -->
 			<div style="padding:15px;border: 2px;border-color: black;border-width: 2px;border-style: double; background:gainsboro;">
-				<p class="title">Dodaj prostor</p>
-				<form action="/dodaj_prostor/{{ime_stavbe}}" method="post">
-					Ime prostora: <input class="text_input_box" type="text" name="ime_prostora" placeholder="ime prostora" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';"/>
+				<p class="title">Add room</p>
+				<form action="/add_room/{{ime_stavbe}}" method="post">
+					Room name: <span class="help-icon" onclick="showRoomNameHelp()">?</span><input class="text_input_box" type="text" name="room_name" placeholder="room name" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';"/>
 					<br>
-					Minimalna izmenjava zraka:
-					<select name="minimalna_izmenjava_zraka">
-						<option value="0.5">Bivalni prostor</option>
-						<option value="1.5">Kuhinja/kopalnica</option>
-						<option value="1">Pisarna</option>
+					Minimum air exchange: <span class="help-icon" onclick="showMinAirExchangeSelectHelp()">?</span>
+					<select name="min_air_exchange">
+						<option value="0.5">Living space</option>
+						<option value="1.5">Kitchen/bathroom</option>
+						<option value="1">Office</option>
 					</select>
 					<br>
-					Volumen: <input class="value_input_box" type="text" name="volumen" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';"> [m^3]
+					Volume: <span class="help-icon" onclick="showVolumeAddHelp()">?</span><input class="value_input_box" type="text" name="volume" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';"> [m^3]
 					<br>
-					Prostor z višjo temperaturo: <input type="checkbox" name="prostor_z_visjo_temperaturo">
+					Room with higher temperature: <span class="help-icon" onclick="showHigherTempRoomAddHelp()">?</span><input type="checkbox" name="higher_temp_room">
 					<br>
-					Površina tal: <input class="value_input_box" type="text" name="povrsina_tal" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';"> [m^2]
+					Floor area: <span class="help-icon" onclick="showFloorAreaAddHelp()">?</span><input class="value_input_box" type="text" name="floor_area" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';"> [m^2]
 					<br>
-					Notranja temperatura:
-					<input class="value_input_box" type="text" name="notranja_temperatura" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';">[°C]
+					Internal temperature: <span class="help-icon" onclick="showInternalTemperatureAddHelp()">?</span>
+					<input class="value_input_box" type="text" name="internal_temperature" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';">[°C]
 					<br>
-					<button name="dodaj_prostor_button" value="add" type="submit">Dodaj prostor</button>
+					<button name="add_room_button" value="add" type="submit">Add room</button>
 				</form>
 			</div>
-			<p>SKUPNE IZGUBE: {{"%.5G"|format(stavba.izgube())}} W</p>
-			<p>Ventilacijske IZGUBE: {{"%.5G"|format(stavba.ventilacijske_izgube())}} W</p>
-			<p>Transmisijske IZGUBE: {{"%.5G"|format(stavba.transmisijske_izgube())}} W</p>
-			<p>Ventilacijske+Transmisijske IZGUBE: {{"%.5G"|format(stavba.ventilacijske_in_transmisijske_izgube())}} W</p>
-			<p>Površina: {{"%.5G"|format(stavba.povrsina())}} m^2</p>
+			<p>TOTAL LOSSES: <span class="help-icon" onclick="showTotalLossesBuildingHelp()">?</span>{{"%.5G"|format(stavba.losses())}} W</p>
+			<p>VENTILATION LOSSES: <span class="help-icon" onclick="showVentilationLossesBuildingHelp()">?</span>{{"%.5G"|format(stavba.ventilation_losses())}} W</p>
+			<p>TRANSMISSION LOSSES: <span class="help-icon" onclick="showTransmissionLossesBuildingHelp()">?</span>{{"%.5G"|format(stavba.transmission_losses())}} W</p>
+			<p>VENTILATION+TRANSMISSION LOSSES: <span class="help-icon" onclick="showVentTransLossesBuildingHelp()">?</span>{{"%.5G"|format(stavba.ventilation_and_transmission_losses())}} W</p>
+			<p>Area: <span class="help-icon" onclick="showAreaBuildingHelp()">?</span>{{"%.5G"|format(stavba.area())}} m^2</p>
+			<br>
+			<form method="post" action="/chart/{{ime_stavbe}}">
+				Price per kWh: <span class="help-icon" onclick="showFuelPriceHelp()">?</span><input class="value_input_box" type="text" name="fuel_price" value="0.05649" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';"/> [€/kWh]
+				<button name="calculate_consumption" value="{{ime_stavbe}}" type="submit">Calculate Energy Consumption</button>
+			</form>
 		</div>
 	{% endfor %}
-	<!-- Dodajanje stavb -->
+	<!-- Add Buildings -->
 	<div style="padding:15px;border: 2px;border-color: black;border-width: 2px;border-style: double;">
-		<form action="/dodaj_stavbo" method="post">
-			<p class="title">Dodaj stavbo</p>
-			Ime stavbe: <input class="text_input_box" type="text" name="ime_stavbe" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';"/>
+		<form action="/add_building" method="post">
+			<p class="title">Add building</p>
+			Building name: <span class="help-icon" onclick="showBuildingNameHelp()">?</span><input class="text_input_box" type="text" name="building_name" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';"/>
 			<br>
-			Toplotni faktor stavbe:<input class="value_input_box" type="text" name="toplotni_faktor" value="13" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';"/>
+			Building thermal factor: <span class="help-icon" onclick="showThermalFactorHelp()">?</span><input class="value_input_box" type="text" name="thermal_factor" value="13" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';"/>
 			<br>
-			Zunanja temperatura:<input class="value_input_box" type="text" name="zunanja_temperatura" value="-10" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';"/> °C
+			External temperature: <span class="help-icon" onclick="showExternalTemperatureAddHelp()">?</span><input class="value_input_box" type="text" name="external_temperature" value="-10" onkeypress="this.style.width = ((this.value.length + 1) * 8 + 8) + 'px';"/> °C
 			<br>
-			<button name="dodaj_stavbo_button" value="add" type="submit">Dodaj stavbo</button>
+			<button name="add_building_button" value="add" type="submit">Add building</button>
 		</form>
 	</div>
 	<script type="text/javascript">
@@ -229,6 +232,198 @@
 	else {
 	localStorage[id] = "block"
 	}
+	}
+
+	function showExternalTemperatureHelp() {
+		alert("External Temperature:\n\nThe outdoor air temperature used for heat loss calculations.\n\nThis represents the design temperature for the coldest day of the year.\nTypical values range from -5°C to -15°C depending on location.");
+	}
+
+	function showMinAirExchangeHelp() {
+		alert("Minimum Air Exchange:\n\nThe minimum number of times per hour that the air in the room should be completely replaced.\n\nUnits: n^-1 (air changes per hour)\n\nThis affects ventilation heat losses.");
+	}
+
+	function showVolumeHelp() {
+		alert("Room Volume:\n\nThe total volume of air in the room (length × width × height).\n\nUnits: m³\n\nUsed to calculate ventilation heat losses.");
+	}
+
+	function showHigherTempRoomHelp() {
+		alert("Room with Higher Temperature:\n\nCheck this if the room is adjacent to another room that is warmer.\n\nThis affects heat transfer calculations between rooms.");
+	}
+
+	function showFloorAreaHelp() {
+		alert("Floor Area:\n\nThe area of the floor in the room.\n\nUnits: m²\n\nUsed for heating capacity calculations.");
+	}
+
+	function showInternalTemperatureHelp() {
+		alert("Internal Temperature:\n\nThe desired indoor air temperature to maintain in the room.\n\nUnits: °C\n\nTypical values: 20-22°C for living spaces.");
+	}
+
+	function showTransmissionLossesHelp() {
+		alert("Transmission Losses:\n\nHeat lost through the building envelope (walls, ceiling, floor) due to temperature difference.\n\nUnits: W\n\nCalculated as: Area × Thermal Transmittance × Temperature Difference");
+	}
+
+	function showVentilationLossesHelp() {
+		alert("Ventilation Losses:\n\nHeat lost due to air exchange with the outside (infiltration and ventilation).\n\nUnits: W\n\nCalculated as: Volume × Air Changes × Air Density × Specific Heat × Temperature Difference");
+	}
+
+	function showVentTransLossesHelp() {
+		alert("Ventilation + Transmission Losses:\n\nCombined heat losses from both transmission through building elements and ventilation.\n\nUnits: W");
+	}
+
+	function showHeatingCapacityHelp() {
+		alert("Heating Capacity:\n\nThe amount of heat that needs to be supplied to maintain the desired indoor temperature.\n\nUnits: W\n\nCalculated based on building thermal factor and floor area.");
+	}
+
+	function showTotalLossesHelp() {
+		alert("Total Losses:\n\nSum of all heat losses from the room (transmission + ventilation + other losses).\n\nUnits: W");
+	}
+
+	function showBuildingElementAreaHelp() {
+		alert("Building Element Area:\n\nThe surface area of this building element that is exposed to heat loss.\n\nUnits: m²");
+	}
+
+	function showBuildingElementTypeHelp() {
+		alert("Building Element Type:\n\nThe type of building element (wall, ceiling, floor) and its orientation/location.\n\nAffects the heat loss factor used in calculations.");
+	}
+
+	function showBuildingElementHeatLossFactorHelp() {
+		alert("Building Element Heat Loss Factor:\n\nA multiplier that accounts for additional heat losses due to:\n• Thermal bridges\n• Corners and edges\n• Window frames\n• Ground contact\n\nTypical values: 0.8-1.3");
+	}
+
+	function showElementThermalTransmittanceHelp() {
+		alert("Element Thermal Transmittance:\n\nThe rate of heat transfer through the building element per unit area per degree temperature difference.\n\nUnits: W/(m²K)\n\nLower values indicate better insulation.");
+	}
+
+	function showElementHelp() {
+		alert("Element:\n\nThe specific building element (wall, ceiling, floor) with its thermal properties.\n\nDefined in the Elements section with material layers.");
+	}
+
+	function showElementTransmissionLossesHelp() {
+		alert("Element Transmission Losses:\n\nHeat loss through this specific building element.\n\nUnits: W/K\n\nCalculated as: Area × Thermal Transmittance");
+	}
+
+	function showBuildingElementNameHelp() {
+		alert("Building Element Name:\n\nA descriptive name for this building element (e.g., 'North Wall', 'Living Room Ceiling').\n\nUsed for identification purposes.");
+	}
+
+	function showBuildingElementTypeHeatLossFactorHelp() {
+		alert("Building Element Type / Heat Loss Factor:\n\nSelect the type of building element and its corresponding heat loss factor.\n\nThe heat loss factor accounts for additional losses beyond basic transmission.");
+	}
+
+	function showBuildingElementAreaInputHelp() {
+		alert("Building Element Area:\n\nEnter the surface area of this building element.\n\nUnits: m²\n\nThis is the area exposed to heat loss.");
+	}
+
+	function showElementSelectHelp() {
+		alert("Element Selection:\n\nChoose the building element (defined in Elements section) that corresponds to this building element.\n\nThe element contains the thermal properties (materials and layers).");
+	}
+
+	function showRoomNameHelp() {
+		alert("Room Name:\n\nA descriptive name for the room (e.g., 'Living Room', 'Bedroom 1').\n\nUsed for identification and organization.");
+	}
+
+	function showMinAirExchangeSelectHelp() {
+		alert("Minimum Air Exchange:\n\nSelect the appropriate air exchange rate based on room usage:\n• Living space: 0.5 air changes/hour\n• Kitchen/bathroom: 1.5 air changes/hour\n• Office: 1 air change/hour");
+	}
+
+	function showVolumeAddHelp() {
+		alert("Room Volume:\n\nCalculate as: Length × Width × Height of the room.\n\nUnits: m³\n\nUsed for ventilation loss calculations.");
+	}
+
+	function showHigherTempRoomAddHelp() {
+		alert("Room with Higher Temperature:\n\nCheck if this room is adjacent to another room that will be warmer.\n\nThis affects heat transfer between rooms.");
+	}
+
+	function showFloorAreaAddHelp() {
+		alert("Floor Area:\n\nThe area of the finished floor.\n\nUnits: m²\n\nUsed to calculate heating capacity requirements.");
+	}
+
+	function showInternalTemperatureAddHelp() {
+		alert("Internal Temperature:\n\nThe desired temperature to maintain in this room.\n\nUnits: °C\n\nTypical comfort temperatures: 20-22°C.");
+	}
+
+	function showTotalLossesBuildingHelp() {
+		alert("Total Building Losses:\n\nSum of all heat losses from all rooms in the building.\n\nUnits: W\n\nRepresents the total heating requirement.");
+	}
+
+	function showVentilationLossesBuildingHelp() {
+		alert("Building Ventilation Losses:\n\nTotal heat lost due to air exchange in all rooms.\n\nUnits: W");
+	}
+
+	function showTransmissionLossesBuildingHelp() {
+		alert("Building Transmission Losses:\n\nTotal heat lost through all building envelope elements.\n\nUnits: W");
+	}
+
+	function showVentTransLossesBuildingHelp() {
+		alert("Building Ventilation + Transmission Losses:\n\nCombined heat losses from transmission and ventilation.\n\nUnits: W");
+	}
+
+	function showAreaBuildingHelp() {
+		alert("Building Area:\n\nTotal floor area of all rooms in the building.\n\nUnits: m²");
+	}
+
+	function showBuildingNameHelp() {
+		alert("Building Name:\n\nA descriptive name for the building/project.\n\nUsed for organization and identification.");
+	}
+
+	function showExternalTemperatureAddHelp() {
+		alert("External Temperature:\n\nThe design outdoor temperature for heat loss calculations.\n\nUnits: °C\n\nTypically the coldest temperature expected in the location.");
+	}
+
+	function showThermalTransmittanceHelp() {
+		alert("Thermal Transmittance:\n\nThe rate of heat transfer through the element per unit area per degree temperature difference.\n\nUnits: W/(m²K)\n\nLower values = better insulation = less heat loss.");
+	}
+
+	function showLayersHelp() {
+		alert("Material Layers:\n\nThe construction layers that make up the building element.\n\nEach layer has thickness and thermal conductivity.\nThe total thermal resistance is the sum of individual layer resistances.");
+	}
+
+	function showLayerThicknessHelp() {
+		alert("Layer Thickness:\n\nThe thickness of this material layer.\n\nUnits: m\n\nAffects thermal resistance (thicker = more resistance to heat flow).");
+	}
+
+	function showLayerConductivityHelp() {
+		alert("Layer Thermal Conductivity:\n\nHow easily heat flows through this material.\n\nUnits: W/mK\n\nLower values indicate better insulating materials.");
+	}
+
+	function showThicknessInputHelp() {
+		alert("Layer Thickness:\n\nEnter the thickness of the material layer you want to add.\n\nUnits: m\n\nMust be greater than 0.");
+	}
+
+	function showElementMaterialHelp() {
+		alert("Element Material:\n\nSelect the material for this layer from the available materials.\n\nEach material has different thermal conductivity properties.");
+	}
+
+	function showElementTypeHelp() {
+		alert("Element Type:\n\nThe type of building element (wall, ceiling, floor).\n\nAffects how the element is used in heat loss calculations.");
+	}
+
+	function showThermalResistanceHelp() {
+		alert("Thermal Resistance:\n\nThe total resistance to heat flow through all layers.\n\nUnits: m²K/W\n\nHigher values = better insulation = less heat loss.");
+	}
+
+	function showBuildingElementNameAddHelp() {
+		alert("Building Element Name:\n\nEnter a descriptive name for this building element.\n\nExample: 'Exterior Wall North', 'Ground Floor', 'Roof Ceiling'");
+	}
+
+	function showHeatTransferTypeHelp() {
+		alert("Heat Transfer Type:\n\nThe orientation/type of the building element:\n• Ceiling: horizontal, upward heat flow\n• Wall: vertical, horizontal heat flow\n• Floor: horizontal, downward heat flow\n\nAffects heat transfer calculations.");
+	}
+
+	function showFuelPriceHelp() {
+		alert("Fuel Price:\n\nThe cost of natural gas per unit of energy.\n\nUnits: €/kWh\n\nUsed to calculate annual heating costs.");
+	}
+
+	function showCumulativeLossesHelp() {
+		alert("Cumulative Losses:\n\nTotal energy lost over the heating season.\n\nUnits: kWh\n\nCalculated by integrating losses over time at different temperatures.");
+	}
+
+	function showAnnualHeatingCostsHelp() {
+		alert("Annual Heating Costs:\n\nTotal cost to heat the building for one year.\n\nUnits: €\n\nCalculated as: Cumulative Losses × Fuel Price");
+	}
+
+	function showThermalFactorHelp() {
+		alert("Building Thermal Factor:\n\nThe thermal factor represents the heating capacity per square meter of floor area (W/m²).\n\nTypical values:\n• 10-15 W/m² for well-insulated modern buildings\n• 15-20 W/m² for average buildings\n• 20+ W/m² for older or poorly insulated buildings\n\nThis factor is used to calculate the heating capacity required for each room based on its floor area.");
 	}
 	</script>
 {% endblock %}

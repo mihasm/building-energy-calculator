@@ -1,15 +1,11 @@
 from flask import Flask, render_template
 from flask import request, redirect, send_from_directory
-from objects import e,m, load_object,save_object, faktorji_toplotnih_izgub_seznam, Projekti
+from objects import e,m, load_object,save_object, heat_loss_factors_list, Projects
 from flask import g
 from shutil import copyfile
 from openpyxl import load_workbook
 import datetime
 import os
-import io
-import matplotlib.pyplot as plt
-import base64
-import numpy as np
 
 wb = load_workbook(filename = 'file.xlsx')
 ws = wb['Sheet']
@@ -22,219 +18,233 @@ app = Flask(__name__,static_url_path='')
 
 try:
     p = load_object("save.pkl")
-    print("loaded")
-except:
-    p = Projekti()
+    print("Loaded existing project data")
+except FileNotFoundError:
+    print("No existing project data found, creating new project")
+    p = Projects()
+    p.e = e
+except Exception as ex:
+    print(f"Error loading project data: {ex}, creating new project")
+    p = Projects()
     p.e = e
 
 @app.route("/elementi")
 def elementi():
-    return render_template('elementi.html',elementi=p.e.elementi, materiali=m.materiali)
+    return render_template('elementi.html',elements=p.e.elements, materials=m.materials)
 
-@app.route("/dodaj_sloj/<ime_elementa>",methods = ["POST"])
-def dodaj_sloj(ime_elementa):
+@app.route("/add_layer/<element_name>",methods = ["POST"])
+def add_layer(element_name):
     material = request.form["material"]
-    tip_materiala = material.split("|")[0]
-    ime_materiala = material.split("|")[1]
-    debelina = float(request.form["debelina"])
-    prevodnost = m.materiali[tip_materiala][ime_materiala]
+    material_type = material.split("|")[0]
+    material_name = material.split("|")[1]
+    thickness = float(request.form["thickness"])
+    conductivity = m.materials[material_type][material_name]
     try:
-        p.e.elementi[ime_elementa].dodaj_sloj(ime_materiala,debelina,prevodnost)
+        p.e.elements[element_name].add_layer(material_name,thickness,conductivity)
     except Exception as f:
-        if "Ni mogoce dodajati slojev" in str(f):
-            return "Ni mogoče dodajati slojev že obstoječim elementom"
+        if "Cannot add layers to pre-configured elements" in str(f):
+            return "Cannot add layers to existing elements"
         else:
             raise
-    print (p.e.elementi[ime_elementa].sloji)
-    print(p.e.elementi[ime_elementa].prehodnost)
+    print (p.e.elements[element_name].layers)
+    print(p.e.elements[element_name].transmittance)
     return redirect("/elementi")
 
-@app.route('/odstrani_sloj/<ime_elementa>/<ime_sloja>', methods = ["POST"])
-def odstrani_sloj(ime_elementa,ime_sloja):
-    p.e.elementi[ime_elementa].odstrani_sloj(ime_sloja)
+@app.route('/remove_layer/<element_name>/<layer_name>', methods = ["POST"])
+def remove_layer(element_name,layer_name):
+    p.e.elements[element_name].remove_layer(layer_name)
     return redirect("/elementi")
 
-@app.route('/dodaj_element', methods = ['POST'])
-def dodaj_element():
-    ime_elementa = request.form["ime_elementa"]
-    vrsta = request.form["vrsta"]
-    p.e.dodaj_element(ime_elementa,vrsta)
+@app.route('/add_element', methods = ['POST'])
+def add_element():
+    element_name = request.form["element_name"]
+    element_type = request.form["element_type"]
+    p.e.add_element(element_name,element_type)
     return redirect('/elementi')
 
-@app.route("/odstrani_element/<ime_elementa>",methods=["POST"])
-def odstrani_element(ime_elementa):
-    p.e.odstrani_element(ime_elementa)
+@app.route("/remove_element/<element_name>",methods=["POST"])
+def remove_element(element_name):
+    p.e.remove_element(element_name)
     return redirect("/elementi")
 
 @app.route("/")
-def stavbe():
-    return render_template('stavbe.html', projekti=p.stavbe, faktorji_toplotnih_izgub_seznam=faktorji_toplotnih_izgub_seznam, elementi=p.e.elementi)
+def home():
+    return render_template('howto.html')
+
+@app.route("/buildings")
+def buildings():
+    return render_template('stavbe.html', projects=p.buildings, heat_loss_factors_list=heat_loss_factors_list, elements=p.e.elements)
 
 @app.route("/static/<path:path>")
 def return_static(path):
     return send_from_directory('static', path)
 
-@app.route('/odstrani_stavbo', methods = ['POST'])
-def odstrani_stavbo():
-    ime_stavbe = request.form["odstrani_stavbo_button"]
-    p.odstrani_stavbo(ime_stavbe)
-    return redirect('/')
+@app.route("/howto")
+def howto():
+    return render_template('howto.html')
 
-@app.route('/dodaj_stavbo', methods = ['POST'])
-def dodaj_stavbo():
-    ime_stavbe = request.form["ime_stavbe"]
-    toplotni_faktor = float(request.form["toplotni_faktor"])
-    zunanja_temperatura = float(request.form["zunanja_temperatura"])
-    p.dodaj_stavbo(ime_stavbe,toplotni_faktor,zunanja_temperatura)
-    return redirect('/')
+@app.route('/remove_building', methods = ['POST'])
+def remove_building():
+    building_name = request.form["odstrani_stavbo_button"]
+    p.remove_building(building_name)
+    return redirect('/buildings')
 
-@app.route('/spremeni_podatke_stavbe', methods = ['POST'])
-def spremeni_podatke_stavbe():
+@app.route('/add_building', methods = ['POST'])
+def add_building():
+    building_name = request.form["building_name"]
+    thermal_factor = float(request.form["thermal_factor"])
+    external_temperature = float(request.form["external_temperature"])
+    p.add_building(building_name,thermal_factor,external_temperature)
+    return redirect('/buildings')
+
+@app.route('/change_building_data', methods = ['POST'])
+def change_building_data():
     print(request)
-    ime_stavbe = request.form["ime_stavbe"]
-    toplotni_faktor = float(request.form["toplotni_faktor"])
-    zunanja_temperatura = float(request.form["zunanja_temperatura"])
-    p.stavbe[ime_stavbe].toplotni_faktor = toplotni_faktor
-    p.stavbe[ime_stavbe].zunanja_temperatura = zunanja_temperatura
-    #p.dodaj_stavbo(ime_stavbe,toplotni_faktor)
-    return redirect('/')
+    building_name = request.form["building_name"]
+    thermal_factor = float(request.form["thermal_factor"])
+    external_temperature = float(request.form["external_temperature"])
+    p.buildings[building_name].thermal_factor = thermal_factor
+    p.buildings[building_name].external_temperature = external_temperature
+    #p.add_building(building_name,thermal_factor)
+    return redirect('/buildings')
 
-@app.route('/dodaj_prostor/<ime_stavbe>', methods = ['POST'])
-def dodaj_prostor(ime_stavbe):
-    print("dodaj prostor", ime_stavbe)
-    ime_prostora = request.form["ime_prostora"]
-    minimalna_izmenjava_zraka = float(request.form["minimalna_izmenjava_zraka"])
-    volumen = float(eval(request.form["volumen"]))
-    if "prostor_z_visjo_temperaturo" in request.form:
-        prostor_z_visjo_temperaturo = True
-    else:
-        prostor_z_visjo_temperaturo = False
-    povrsina_tal = float(eval(request.form["povrsina_tal"]))
-    notranja_temperatura = float(eval(request.form["notranja_temperatura"]))
-    #print(ime_prostora,minimalna_izmenjava_zraka,volumen,prostor_z_visjo_temperaturo,povrsina_tal)
-    p.stavbe[ime_stavbe].dodaj_prostor(
-        ime_prostora,minimalna_izmenjava_zraka,volumen,prostor_z_visjo_temperaturo,povrsina_tal,notranja_temperatura)
-    return redirect('/')
+@app.route('/add_room/<building_name>', methods = ['POST'])
+def add_room(building_name):
+    print("add room", building_name)
+    room_name = request.form["room_name"].strip()
+    if not room_name:
+        return "Room name cannot be empty", 400
 
-@app.route('/spremeni_podatke_prostora/<ime_stavbe>/<ime_prostora>', methods = ['POST'])
-def spremeni_podatke_prostora(ime_stavbe,ime_prostora):
-    print("spremeni_podatke_prostora", ime_stavbe, ime_prostora)
-    #ime_prostora = request.form["ime_prostora"]
-    minimalna_izmenjava_zraka = float(request.form["minimalna_izmenjava_zraka"])
-    volumen = float(request.form["volumen"])
-    if "prostor_z_visjo_temperaturo" in request.form:
-        prostor_z_visjo_temperaturo = True
-    else:
-        prostor_z_visjo_temperaturo = False
-    povrsina_tal = float(request.form["povrsina_tal"])
-    notranja_temperatura = float(eval(request.form["notranja_temperatura"]))
-    print(ime_prostora,minimalna_izmenjava_zraka,volumen,prostor_z_visjo_temperaturo,povrsina_tal)
-    p.stavbe[ime_stavbe].prostori[ime_prostora].minimalna_izmenjava_zraka = minimalna_izmenjava_zraka
-    p.stavbe[ime_stavbe].prostori[ime_prostora].volumen = volumen
-    p.stavbe[ime_stavbe].prostori[ime_prostora].prostor_z_visjo_temperaturo = prostor_z_visjo_temperaturo
-    p.stavbe[ime_stavbe].prostori[ime_prostora].povrsina_tal = povrsina_tal
-    p.stavbe[ime_stavbe].prostori[ime_prostora].notranja_temperatura = notranja_temperatura
-    return redirect('/')
+    try:
+        min_air_exchange = float(request.form["min_air_exchange"])
+        volume = float(request.form["volume"])
+        floor_area = float(request.form["floor_area"])
+        internal_temperature = float(request.form["internal_temperature"])
+    except ValueError:
+        return "Invalid numerical data", 400
 
-@app.route('/odstrani_prostor/<ime_stavbe>/<ime_prostora>', methods = ['POST'])
-def odstrani_prostor(ime_stavbe,ime_prostora):
-    print("odstrani prostor", ime_stavbe, ime_prostora)
-    p.stavbe[ime_stavbe].odstrani_prostor(ime_prostora)
-    return redirect('/')
+    higher_temp_room = "higher_temp_room" in request.form
 
-@app.route('/dodaj_gradbeni_element/<ime_stavbe>/<ime_prostora>', methods = ['POST'])
-def dodaj_gradbeni_element(ime_stavbe,ime_prostora):
+    p.buildings[building_name].add_room(
+        room_name,min_air_exchange,volume,higher_temp_room,floor_area,internal_temperature)
+    return redirect('/buildings')
+
+@app.route('/change_room_data/<building_name>/<room_name>', methods = ['POST'])
+def change_room_data(building_name,room_name):
+    print("change room data", building_name, room_name)
+
+    try:
+        min_air_exchange = float(request.form["min_air_exchange"])
+        volume = float(request.form["volume"])
+        floor_area = float(request.form["floor_area"])
+        internal_temperature = float(request.form["internal_temperature"])
+    except ValueError:
+        return "Invalid numerical data", 400
+
+    higher_temp_room = "higher_temp_room" in request.form
+
+    print(room_name,min_air_exchange,volume,higher_temp_room,floor_area)
+    p.buildings[building_name].rooms[room_name].min_air_exchange = min_air_exchange
+    p.buildings[building_name].rooms[room_name].volume = volume
+    p.buildings[building_name].rooms[room_name].higher_temp_room = higher_temp_room
+    p.buildings[building_name].rooms[room_name].floor_area = floor_area
+    p.buildings[building_name].rooms[room_name].internal_temperature = internal_temperature
+    return redirect('/buildings')
+
+@app.route('/remove_room/<building_name>/<room_name>', methods = ['POST'])
+def remove_room(building_name,room_name):
+    print("remove room", building_name, room_name)
+    p.buildings[building_name].remove_room(room_name)
+    return redirect('/buildings')
+
+@app.route('/add_building_element/<building_name>/<room_name>', methods = ['POST'])
+def add_building_element(building_name,room_name):
     print(request.form)
-    ime_gradbenega_elementa = request.form["ime_gradbenega_elementa"]
-    tip = eval(request.form["faktor_toplotnih_izgub"])[0]
-    faktor_toplotnih_izgub = float(eval(request.form["faktor_toplotnih_izgub"])[1])
-    povrsina = float(eval(request.form["povrsina"]))
-    element = eval(request.form["element"])[0]
-    element_prehodnost = float(eval(request.form["element"])[1])
-    p.stavbe[ime_stavbe].prostori[ime_prostora].gradbeni_elementi.dodaj_gradbeni_element(
-        ime_gradbenega_elementa,
-        faktor_toplotnih_izgub,
-        tip,
-        povrsina,
-        element_prehodnost,
+    building_element_name = request.form["building_element_name"].strip()
+    if not building_element_name:
+        return "Building element name cannot be empty", 400
+
+    try:
+        factor_data = request.form["heat_loss_factor"].strip('()').split(',')
+        element_type = factor_data[0].strip(' "\'')
+        heat_loss_factor = float(factor_data[1].strip())
+        area = float(request.form["area"])
+        element_data = request.form["element"].strip('()').split(',')
+        element = element_data[0].strip(' "\'')
+        element_transmittance = float(element_data[1].strip())
+    except (ValueError, IndexError):
+        return "Invalid building element data", 400
+
+    p.buildings[building_name].rooms[room_name].building_elements.add_building_element(
+        building_element_name,
+        heat_loss_factor,
+        element_type,
+        area,
+        element_transmittance,
         element)
     print("OK")
-    return redirect("/")
+    return redirect("/buildings")
 
-@app.route('/odstrani_gradbeni_element/<ime_stavbe>/<ime_prostora>/<ime_gradbenega_elementa>', methods = ['POST'])
-def odstrani_gradbeni_element(ime_stavbe,ime_prostora,ime_gradbenega_elementa):
-    p.stavbe[ime_stavbe].prostori[ime_prostora].gradbeni_elementi.odstrani_gradbeni_element(ime_gradbenega_elementa)
-    return redirect("/")
+@app.route('/remove_building_element/<building_name>/<room_name>/<building_element_name>', methods = ['POST'])
+def remove_building_element(building_name,room_name,building_element_name):
+    p.buildings[building_name].rooms[room_name].building_elements.remove_building_element(building_element_name)
+    return redirect("/buildings")
 
 @app.teardown_request
 def show_teardown(exception):
-    time_str = str(datetime.datetime.now().replace(microsecond=0).isoformat()).replace(":","-")
     try:
-    	copyfile("save.pkl","backup/save_backup_%s.pkl" % time_str)
-    except FileNotFoundError:
-    	pass
-    save_object(p,"save.pkl")
+        time_str = str(datetime.datetime.now().replace(microsecond=0).isoformat()).replace(":", "-")
+        copyfile("save.pkl", f"backup/save_backup_{time_str}.pkl")
+    except (FileNotFoundError, OSError) as ex:
+        print(f"Warning: Could not create backup: {ex}")
 
-@app.route("/chart/<ime_stavbe>")
-def build_plot(ime_stavbe):
-    ogrevalni_meseci = [1,2,3,10,11,12]
-    sampling_time = 0.5 #v urah
+    try:
+        save_object(p, "save.pkl")
+    except Exception as ex:
+        print(f"Error saving project data: {ex}")
 
-    y = []
-    x = []
-    my_xticks = []
-    tabela = [
-    ["Čas","Temperatura [°C]","Izgube [W]", "Ogrevanje", "Poraba energije [kWh]", "Kumulativne izgube [kWh]"]]
-    kumulativne_izgube = 0
+@app.route("/chart/<building_name>", methods=['GET', 'POST'])
+def build_plot(building_name):
+    heating_months = [1,2,3,10,11,12]
+    sampling_time = 0.5 #in hours
+
+    # Get fuel price from POST data or use default
+    fuel_price = float(request.form.get('fuel_price', 0.05649))  #€/kWh
+
+    table = [
+    ["Time","Temperature [°C]","Losses [W]", "Heating", "Energy consumption [kWh]", "Cumulative losses [kWh]"]]
+    cumulative_losses = 0
     for i in range(2,ws.max_row+1):
         date = ws.cell(column=3,row=i).value
         date_object = datetime.datetime.strptime(date,"%Y-%m-%d %H:%M")
         month = date_object.month
-        if month in ogrevalni_meseci:
-            ogrevanje_prizgano = True
+        if month in heating_months:
+            heating_on = True
         else:
-            ogrevanje_prizgano = False
-        temperatura = ws.cell(column=4,row=i).value
-        if temperatura == None:
-            temperatura = 0
-        temperatura = float(temperatura)
-        x.append(date)
-        my_xticks.append(date.split(" ")[0])
-        y.append(temperatura)
-        
-        p.stavbe[ime_stavbe].zunanja_temperatura = temperatura
-        izgube = round(p.stavbe[ime_stavbe].ventilacijske_in_transmisijske_izgube())
-        if ogrevanje_prizgano:
-            izgube_kwh = izgube*sampling_time/1000
+            heating_on = False
+        temperature = ws.cell(column=4,row=i).value
+        if temperature == None:
+            temperature = 0
+        temperature = float(temperature)
+
+        p.buildings[building_name].external_temperature = temperature
+        losses = round(p.buildings[building_name].ventilation_and_transmission_losses())
+        if heating_on:
+            losses_kwh = losses*sampling_time/1000
         else:
-            izgube_kwh = 0
-        kumulativne_izgube += izgube_kwh
-        tabela.append([date,temperatura,izgube,ogrevanje_prizgano,round(izgube_kwh,3),round(kumulativne_izgube,3)])
+            losses_kwh = 0
+        cumulative_losses += losses_kwh
+        table.append([date,temperature,losses,heating_on,round(losses_kwh,3),round(cumulative_losses,3)])
 
+    heating_costs = fuel_price * cumulative_losses
 
-    cena_goriva = 0.05649 #€/kWh
-    stroski_ogrevanja = cena_goriva * kumulativne_izgube
-
-    plt.plot(x,y,linewidth=0.5)
-    plt.xticks(x[::24*2*30], my_xticks[::24*2*30])
-    plt.xticks(rotation=30,ha="right")
-    fig = plt.gcf()
-    fig.subplots_adjust(bottom=0.2)
-    fig.set_size_inches(10, 4)
-
-    plt.ylabel("temperatura [°C]")
-    plt.title("Temperatura (Cerklje)")
-
-    img = io.BytesIO()
-    plt.savefig(img, format='png')
-    img.seek(0)
-
-    image_temperatura = base64.b64encode(img.getvalue()).decode()
-
-    return render_template("chart.html",image_temperatura=image_temperatura, tabela=tabela, kumulativne_izgube=kumulativne_izgube, cena_goriva=cena_goriva, stroski_ogrevanja=stroski_ogrevanja)
+    return render_template("chart.html", tabela=table, kumulativne_izgube=cumulative_losses, cena_goriva=fuel_price, stroski_ogrevanja=heating_costs)
 
 
 if __name__ == "__main__":
+    import os
+    port = int(os.environ.get('PORT', 8000))
+    debug = os.environ.get('DEBUG', 'False').lower() == 'true'
     app.jinja_env.auto_reload = True
     app.config['TEMPLATES_AUTO_RELOAD'] = True
-    app.run(port=80, host='0.0.0.0', debug=True)
+    app.run(port=port, host='0.0.0.0', debug=debug)

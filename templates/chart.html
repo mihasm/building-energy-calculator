@@ -1,12 +1,10 @@
 {% extends "template.html" %}
 	{% block content %}
-		<img src="data:image/png;base64,{{image_temperatura}}">
+		Fuel price (gas): <span class="help-icon" onclick="showFuelPriceHelp()">?</span>{{"%.5G"|format(cena_goriva)}} [€/kWh]
 		<br>
-		Cena goriva (plin): {{"%.5G"|format(cena_goriva)}} [€/kWh]
+		Cumulative losses: <span class="help-icon" onclick="showCumulativeLossesHelp()">?</span>{{"%.5G"|format(kumulativne_izgube)}} [kWh]
 		<br>
-		Kumulativne izgube: {{"%.5G"|format(kumulativne_izgube)}} [kWh]
-		<br>
-		Stroški ogrevanja - letni: {{"%.5G"|format(stroski_ogrevanja)}} [€]
+		Annual heating costs: <span class="help-icon" onclick="showAnnualHeatingCostsHelp()">?</span>{{"%.5G"|format(stroski_ogrevanja)}} [€]
 		<br>
 		<table border="1" cellpadding="1" cellspacing="1" style="border-collapse: collapse;">
 			{% for row in tabela %}
@@ -19,4 +17,197 @@
 				</tr>
 			{% endfor %}
 		</table>
+	<script type="text/javascript">
+	function showExternalTemperatureHelp() {
+		alert("External Temperature:\n\nThe outdoor air temperature used for heat loss calculations.\n\nThis represents the design temperature for the coldest day of the year.\nTypical values range from -5°C to -15°C depending on location.");
+	}
+
+	function showMinAirExchangeHelp() {
+		alert("Minimum Air Exchange:\n\nThe minimum number of times per hour that the air in the room should be completely replaced.\n\nUnits: n^-1 (air changes per hour)\n\nThis affects ventilation heat losses.");
+	}
+
+	function showVolumeHelp() {
+		alert("Room Volume:\n\nThe total volume of air in the room (length × width × height).\n\nUnits: m³\n\nUsed to calculate ventilation heat losses.");
+	}
+
+	function showHigherTempRoomHelp() {
+		alert("Room with Higher Temperature:\n\nCheck this if the room is adjacent to another room that is warmer.\n\nThis affects heat transfer calculations between rooms.");
+	}
+
+	function showFloorAreaHelp() {
+		alert("Floor Area:\n\nThe area of the floor in the room.\n\nUnits: m²\n\nUsed for heating capacity calculations.");
+	}
+
+	function showInternalTemperatureHelp() {
+		alert("Internal Temperature:\n\nThe desired indoor air temperature to maintain in the room.\n\nUnits: °C\n\nTypical values: 20-22°C for living spaces.");
+	}
+
+	function showTransmissionLossesHelp() {
+		alert("Transmission Losses:\n\nHeat lost through the building envelope (walls, ceiling, floor) due to temperature difference.\n\nUnits: W\n\nCalculated as: Area × Thermal Transmittance × Temperature Difference");
+	}
+
+	function showVentilationLossesHelp() {
+		alert("Ventilation Losses:\n\nHeat lost due to air exchange with the outside (infiltration and ventilation).\n\nUnits: W\n\nCalculated as: Volume × Air Changes × Air Density × Specific Heat × Temperature Difference");
+	}
+
+	function showVentTransLossesHelp() {
+		alert("Ventilation + Transmission Losses:\n\nCombined heat losses from both transmission through building elements and ventilation.\n\nUnits: W");
+	}
+
+	function showHeatingCapacityHelp() {
+		alert("Heating Capacity:\n\nThe amount of heat that needs to be supplied to maintain the desired indoor temperature.\n\nUnits: W\n\nCalculated based on building thermal factor and floor area.");
+	}
+
+	function showTotalLossesHelp() {
+		alert("Total Losses:\n\nSum of all heat losses from the room (transmission + ventilation + other losses).\n\nUnits: W");
+	}
+
+	function showBuildingElementAreaHelp() {
+		alert("Building Element Area:\n\nThe surface area of this building element that is exposed to heat loss.\n\nUnits: m²");
+	}
+
+	function showBuildingElementTypeHelp() {
+		alert("Building Element Type:\n\nThe type of building element (wall, ceiling, floor) and its orientation/location.\n\nAffects the heat loss factor used in calculations.");
+	}
+
+	function showBuildingElementHeatLossFactorHelp() {
+		alert("Building Element Heat Loss Factor:\n\nA multiplier that accounts for additional heat losses due to:\n• Thermal bridges\n• Corners and edges\n• Window frames\n• Ground contact\n\nTypical values: 0.8-1.3");
+	}
+
+	function showElementThermalTransmittanceHelp() {
+		alert("Element Thermal Transmittance:\n\nThe rate of heat transfer through the building element per unit area per degree temperature difference.\n\nUnits: W/(m²K)\n\nLower values indicate better insulation.");
+	}
+
+	function showElementHelp() {
+		alert("Element:\n\nThe specific building element (wall, ceiling, floor) with its thermal properties.\n\nDefined in the Elements section with material layers.");
+	}
+
+	function showElementTransmissionLossesHelp() {
+		alert("Element Transmission Losses:\n\nHeat loss through this specific building element.\n\nUnits: W/K\n\nCalculated as: Area × Thermal Transmittance");
+	}
+
+	function showBuildingElementNameHelp() {
+		alert("Building Element Name:\n\nA descriptive name for this building element (e.g., 'North Wall', 'Living Room Ceiling').\n\nUsed for identification purposes.");
+	}
+
+	function showBuildingElementTypeHeatLossFactorHelp() {
+		alert("Building Element Type / Heat Loss Factor:\n\nSelect the type of building element and its corresponding heat loss factor.\n\nThe heat loss factor accounts for additional losses beyond basic transmission.");
+	}
+
+	function showBuildingElementAreaInputHelp() {
+		alert("Building Element Area:\n\nEnter the surface area of this building element.\n\nUnits: m²\n\nThis is the area exposed to heat loss.");
+	}
+
+	function showElementSelectHelp() {
+		alert("Element Selection:\n\nChoose the building element (defined in Elements section) that corresponds to this building element.\n\nThe element contains the thermal properties (materials and layers).");
+	}
+
+	function showRoomNameHelp() {
+		alert("Room Name:\n\nA descriptive name for the room (e.g., 'Living Room', 'Bedroom 1').\n\nUsed for identification and organization.");
+	}
+
+	function showMinAirExchangeSelectHelp() {
+		alert("Minimum Air Exchange:\n\nSelect the appropriate air exchange rate based on room usage:\n• Living space: 0.5 air changes/hour\n• Kitchen/bathroom: 1.5 air changes/hour\n• Office: 1 air change/hour");
+	}
+
+	function showVolumeAddHelp() {
+		alert("Room Volume:\n\nCalculate as: Length × Width × Height of the room.\n\nUnits: m³\n\nUsed for ventilation loss calculations.");
+	}
+
+	function showHigherTempRoomAddHelp() {
+		alert("Room with Higher Temperature:\n\nCheck if this room is adjacent to another room that will be warmer.\n\nThis affects heat transfer between rooms.");
+	}
+
+	function showFloorAreaAddHelp() {
+		alert("Floor Area:\n\nThe area of the finished floor.\n\nUnits: m²\n\nUsed to calculate heating capacity requirements.");
+	}
+
+	function showInternalTemperatureAddHelp() {
+		alert("Internal Temperature:\n\nThe desired temperature to maintain in this room.\n\nUnits: °C\n\nTypical comfort temperatures: 20-22°C.");
+	}
+
+	function showTotalLossesBuildingHelp() {
+		alert("Total Building Losses:\n\nSum of all heat losses from all rooms in the building.\n\nUnits: W\n\nRepresents the total heating requirement.");
+	}
+
+	function showVentilationLossesBuildingHelp() {
+		alert("Building Ventilation Losses:\n\nTotal heat lost due to air exchange in all rooms.\n\nUnits: W");
+	}
+
+	function showTransmissionLossesBuildingHelp() {
+		alert("Building Transmission Losses:\n\nTotal heat lost through all building envelope elements.\n\nUnits: W");
+	}
+
+	function showVentTransLossesBuildingHelp() {
+		alert("Building Ventilation + Transmission Losses:\n\nCombined heat losses from transmission and ventilation.\n\nUnits: W");
+	}
+
+	function showAreaBuildingHelp() {
+		alert("Building Area:\n\nTotal floor area of all rooms in the building.\n\nUnits: m²");
+	}
+
+	function showBuildingNameHelp() {
+		alert("Building Name:\n\nA descriptive name for the building/project.\n\nUsed for organization and identification.");
+	}
+
+	function showExternalTemperatureAddHelp() {
+		alert("External Temperature:\n\nThe design outdoor temperature for heat loss calculations.\n\nUnits: °C\n\nTypically the coldest temperature expected in the location.");
+	}
+
+	function showThermalTransmittanceHelp() {
+		alert("Thermal Transmittance:\n\nThe rate of heat transfer through the element per unit area per degree temperature difference.\n\nUnits: W/(m²K)\n\nLower values = better insulation = less heat loss.");
+	}
+
+	function showLayersHelp() {
+		alert("Material Layers:\n\nThe construction layers that make up the building element.\n\nEach layer has thickness and thermal conductivity.\nThe total thermal resistance is the sum of individual layer resistances.");
+	}
+
+	function showLayerThicknessHelp() {
+		alert("Layer Thickness:\n\nThe thickness of this material layer.\n\nUnits: m\n\nAffects thermal resistance (thicker = more resistance to heat flow).");
+	}
+
+	function showLayerConductivityHelp() {
+		alert("Layer Thermal Conductivity:\n\nHow easily heat flows through this material.\n\nUnits: W/mK\n\nLower values indicate better insulating materials.");
+	}
+
+	function showThicknessInputHelp() {
+		alert("Layer Thickness:\n\nEnter the thickness of the material layer you want to add.\n\nUnits: m\n\nMust be greater than 0.");
+	}
+
+	function showElementMaterialHelp() {
+		alert("Element Material:\n\nSelect the material for this layer from the available materials.\n\nEach material has different thermal conductivity properties.");
+	}
+
+	function showElementTypeHelp() {
+		alert("Element Type:\n\nThe type of building element (wall, ceiling, floor).\n\nAffects how the element is used in heat loss calculations.");
+	}
+
+	function showThermalResistanceHelp() {
+		alert("Thermal Resistance:\n\nThe total resistance to heat flow through all layers.\n\nUnits: m²K/W\n\nHigher values = better insulation = less heat loss.");
+	}
+
+	function showBuildingElementNameAddHelp() {
+		alert("Building Element Name:\n\nEnter a descriptive name for this building element.\n\nExample: 'Exterior Wall North', 'Ground Floor', 'Roof Ceiling'");
+	}
+
+	function showHeatTransferTypeHelp() {
+		alert("Heat Transfer Type:\n\nThe orientation/type of the building element:\n• Ceiling: horizontal, upward heat flow\n• Wall: vertical, horizontal heat flow\n• Floor: horizontal, downward heat flow\n\nAffects heat transfer calculations.");
+	}
+
+	function showFuelPriceHelp() {
+		alert("Fuel Price:\n\nThe cost of natural gas per unit of energy.\n\nUnits: €/kWh\n\nUsed to calculate annual heating costs.");
+	}
+
+	function showCumulativeLossesHelp() {
+		alert("Cumulative Losses:\n\nTotal energy lost over the heating season.\n\nUnits: kWh\n\nCalculated by integrating losses over time at different temperatures.");
+	}
+
+	function showAnnualHeatingCostsHelp() {
+		alert("Annual Heating Costs:\n\nTotal cost to heat the building for one year.\n\nUnits: €\n\nCalculated as: Cumulative Losses × Fuel Price");
+	}
+
+	function showThermalFactorHelp() {
+		alert("Building Thermal Factor:\n\nThe thermal factor represents the heating capacity per square meter of floor area (W/m²).\n\nTypical values:\n• 10-15 W/m² for well-insulated modern buildings\n• 15-20 W/m² for average buildings\n• 20+ W/m² for older or poorly insulated buildings\n\nThis factor is used to calculate the heating capacity required for each room based on its floor area.");
+	}
+	</script>
 {% endblock%}
